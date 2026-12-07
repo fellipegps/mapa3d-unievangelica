@@ -145,6 +145,70 @@ function addTwinHall(group, points, {eave, ridge, access, roofMaterial, wallMate
   return front && {position: atEdge(front, front.length / 2 - 2.2, .7), outward: front.outward};
 }
 
+// Letreiro de faixa comprida (como o da Praça de alimentação): painéis brancos iguais nas duas pontas com a marca
+// da mantenedora ("Associação Educativa EVANGÉLICA", sem símbolo), faixa azul com corte diagonal e o título em branco.
+const BANNER_RATIO = 7;
+function bannerTexture(title) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 2100;
+  canvas.height = 300;
+  const {width, height} = canvas;
+  const context = canvas.getContext('2d');
+  const blue = '#2f3b9f';
+  const panel = 500;
+  const slant = 70;
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = blue;
+  context.beginPath();
+  context.moveTo(panel, 0);
+  context.lineTo(width - panel, 0);
+  context.lineTo(width - panel - slant, height);
+  context.lineTo(panel + slant, height);
+  context.closePath();
+  context.fill();
+  const logo = (left) => {
+    const middle = left ? width - panel / 2 - slant / 4 : panel / 2 + slant / 4;
+    const room = panel - 70;
+    context.fillStyle = blue;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = '600 36px Arial, sans-serif';
+    context.fillText('ASSOCIAÇÃO EDUCATIVA', middle, 116, room);
+    context.font = 'bold 74px Arial, sans-serif';
+    context.fillText('EVANGÉLICA', middle, 180, room);
+  };
+  logo(0);
+  logo(width - panel);
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = 'bold 128px Arial, sans-serif';
+  context.fillText(title, width / 2, 156, width - 2 * panel - 2 * slant - 70);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// O letreiro fica à frente das pilastras e passa um pouco acima da platibanda, como na foto.
+function addBanner(group, edge, {title, top, along = edge.length / 2}) {
+  const width = Math.min(15, edge.length * .6);
+  const height = width / BANNER_RATIO;
+  const map = bannerTexture(title);
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(width, height, .12), [
+    ...Array(4).fill(material('#e9eae4')),
+    map ? new THREE.MeshStandardMaterial({map, roughness: .55}) : material('#2f3b9f'),
+    material('#e9eae4'),
+  ]);
+  const {x, z} = atEdge(edge, along, .66);
+  banner.position.set(x, top - height / 2, z);
+  banner.rotation.y = edge.yaw;
+  banner.castShadow = true;
+  group.add(banner);
+}
+
 function boxBatches(group) {
   const batches = new Map();
   const transform = new THREE.Object3D();
@@ -511,6 +575,10 @@ export function createCampusModel({buildings, context, destinations}) {
       levels: properties.levels, access: approach, roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
     });
     if (!destination) continue;
+    if (properties.sign) {
+      const signEdge = accessEdge(edges, approach)?.edge ?? edges[0];
+      addBanner(group, signEdge, {title: properties.sign, top: height + 1.35});
+    }
     // Um volume coberto por outro (a Biblioteca sob o B1) recebe o contorno rente ao próprio topo, por fora das paredes.
     const covered = properties.levels && height - (stacked ? base : 0) - properties.levels * FLOOR_HEIGHT < .3;
     const center = points.reduce((total, point) => total.add(point), new THREE.Vector3()).divideScalar(points.length);
