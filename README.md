@@ -1,6 +1,6 @@
 # Campus 3D · UniEVANGÉLICA
 
-Maquete interativa do setor leste da UniEVANGÉLICA em Anápolis (GO), com **12 destinos**. O recorte reúne os blocos A a I, com B1 e B2 separados, o Ginásio Poliesportivo e o Centro Tecnológico.
+Maquete interativa do setor leste da UniEVANGÉLICA em Anápolis (GO), com **14 destinos**. O recorte reúne os blocos A a I, com B1 e B2 separados, a Biblioteca Central no térreo de B1 e B2 e a praça de alimentação no 2º andar do D, o Ginásio Poliesportivo e o Centro Tecnológico.
 
 ## Abrir
 
@@ -31,12 +31,14 @@ Para desenvolvimento, use `npm run dev` e abra [http://localhost:4173](http://lo
 - **Geometria de base.** Os contornos, vias e áreas verdes foram extraídos do [OpenStreetMap](https://www.openstreetmap.org/#map=17/-16.2940/-48.9450), a partir da exportação de 11 de novembro de 2026, com recorte a leste da Avenida Universitária. O [ginásio](https://www.openstreetmap.org/way/288589263) é identificado no próprio OSM. A cobertura de duas águas do modelo segue a forma observada no guia aéreo institucional.
 - **Identificação dos blocos.** O [mapa institucional de 2014](https://www4.unievangelica.edu.br/noticia/4461-confira-os-horarios-de-aula-e-localizacao-de-salas-para-o-inicio-do-semestre) e a [vista aérea do setor leste no Guia Acadêmico de 2017](https://www.unievangelica.edu.br/novo/img/pdf/Guia%20Acad%C3%AAmico.pdf#page=29) foram cruzados com o [PDI revisado em 2023](https://www4.unievangelica.edu.br/storage/9971/UniEVANGE%CC%81LICA---PDI-2019-2023-Rev-28.6.2023-compactado.pdf) e com as fontes individuais disponíveis em cada ficha.
 - **Referência visual.** A [vista de satélite do Google Maps](https://www.google.com/maps/@-16.29422,-48.9451,17.7z/data=!3m1!1e3) foi consultada para conferir a disposição do conjunto, os telhados e a posição do ginásio. O [tour 360° institucional](https://www4.unievangelica.edu.br/pagina/tour-360) e a panorâmica de 2019 ficam como referências externas. O HTML contém geometria própria da maquete e dados OSM locais.
-- **Associações aproximadas.** B1/B2 e H/I usam divisões ilustrativas de contornos compartilhados no OSM. A posição do Bloco J precisa de confirmação em campo. Um volume de apoio aparece sem ficha de destino.
+- **Associações aproximadas.** B1 e B2 foram redesenhados sobre imagem aérea a partir do contorno compartilhado no OSM: duas lâminas de 4 pavimentos, uma ligação de 2 pavimentos e dois volumes térreos no pátio entre elas. Na fachada oeste, B1, B2, C e D ficam alinhados. As aletas laterais abertas (praça de alimentação no 2º pavimento) estão desativadas por enquanto; as features ficam comentadas em `public/campus-model.js`. C e D foram deslocados alguns metros para esse alinhamento (`geometryStatus: "aligned"`). H/I usam divisões ilustrativas de contornos compartilhados no OSM. A posição do Bloco J precisa de confirmação em campo. Um volume de apoio aparece sem ficha de destino.
 - **Acessos e fachadas.** Alturas, materiais e detalhes das fachadas são estimativas para visualização. Os pontos de acesso de A, B1, C e do Ginásio são demonstrativos. Nos demais destinos, a marquise ilustrativa ajuda a posicionar a câmera e a ficha informa que a porta de acesso está pendente de confirmação.
 
 ## Dados locais
 
-- `public/data/buildings.geojson` contém contornos e alturas em metros. `osmWayId` liga o contorno ao elemento de origem. `geometryStatus: "subdivision"` identifica subdivisões ilustrativas.
+- `public/data/buildings.geojson` contém contornos e alturas em metros. `osmWayId` liga o contorno ao elemento de origem. `geometryStatus: "subdivision"` identifica subdivisões ilustrativas e `"aerial"` identifica contornos ajustados sobre imagem aérea.
+- **Padrão de pavimentos.** Um volume com `levels` usa piso a piso de 3,5 m (`FLOOR_HEIGHT` em `public/campus-model.js`) e platibanda de 0,85 m, então `heightMeters = baseMeters + levels × 3,5 + 0,85`. Um bloco de 4 pavimentos tem 14,85 m. `baseMeters` empilha volumes: a Biblioteca ocupa o térreo de B1, B2 e da ligação entre eles (0 a 3,5 m), e B1 e B2 continuam acima com os pavimentos 2 a 4. A praça de alimentação é o 2º pavimento do Bloco D.
+- **Pavimentos por bloco.** A: 2 · B1: 4 · B2: 4 · C: 4 · D: 2 (o 2º é a praça de alimentação) · E: 3 · F: 2 · H: 3 · I: 3 · J: 4 · CT: 1. O Ginásio e o CT são galpões e mantêm altura própria: o CT tem duas naves de duas águas, com beiral a 7,5 m e cumeeira a 10,5 m.
 - `public/data/context.geojson` contém vias e áreas verdes recortadas do OSM, além de terreno e árvores ilustrativos.
 - `public/data/destinations.json` reúne as fontes, as âncoras de rótulo e o status de cada acesso. As coordenadas usam a ordem `[longitude, latitude]`. `approachCoordinates` enquadra a câmera na fachada. `entry.coordinates` é reservado ao marcador de acesso exibido no mapa.
 

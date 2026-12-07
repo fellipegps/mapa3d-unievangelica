@@ -4,11 +4,21 @@ const origin = [-48.944138, -16.294593];
 const latitudeMeters = 111319.49;
 const longitudeMeters = latitudeMeters * Math.cos(THREE.MathUtils.degToRad(origin[1]));
 
+// Padrão de pavimentos: blocos com `levels` nos dados usam a mesma altura de piso a piso e uma platibanda no topo.
+export const FLOOR_HEIGHT = 3.5;
+export const PARAPET_HEIGHT = .85;
+
 const profiles = {
-  biblioteca: {levels: 3, wall: '#e7dcc3', roof: '#c5bda8', accent: '#965c49', windows: 'ribbon'},
+  biblioteca: {wall: '#d9c6a2', roof: '#c5bda8', accent: '#965c49', windows: 'ribbon'},
+  'bloco-b1': {wall: '#e7dcc3', roof: '#d6d3c6', accent: '#8b7960', windows: 'framed'},
+  'bloco-b2': {wall: '#e4dccb', roof: '#cfc6b0', accent: '#8b7960', windows: 'framed'},
+  'b1-b2-ligacao': {wall: '#e4dccb', roof: '#dedbd0', accent: '#8b7960', windows: 'framed'},
+  'b1-b2-patio-1': {wall: '#d8d2c2', roof: '#a9aca6', accent: '#8b7960', windows: 'framed'},
+  'b1-b2-patio-2': {wall: '#d8d2c2', roof: '#b4b6ae', accent: '#8b7960', windows: 'framed'},
   'bloco-a': {levels: 4, wall: '#dcded0', roof: '#788c7e', accent: '#597766', windows: 'vertical'},
   'bloco-c': {levels: 4, wall: '#ead8bc', roof: '#bcb5a1', accent: '#a67e4b', windows: 'framed'},
   ginasio: {levels: 1, wall: '#cbb561', roof: '#aab3b2', accent: '#667681', windows: 'hall'},
+  tecnologico: {wall: '#2443a8', roof: '#eceee9', accent: '#d8cfa8', windows: 'hall'},
 };
 const contextProfile = {wall: '#bfc0ae', roof: '#a4ab9c', accent: '#8d9c90'};
 const campusProfile = {wall: '#e1d8c3', roof: '#b5b9ad', accent: '#8b7960', windows: 'framed'};
@@ -67,15 +77,83 @@ function addGymRoof(group, points, base, top, roofMaterial, wallMaterial) {
   face([b, c, second], second.clone().sub(first), wallMaterial);
 }
 
+function signTexture(lines) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 168;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#2a3fb3';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = 'bold 54px Arial, sans-serif';
+  lines.forEach((line, index) => context.fillText(line, canvas.width / 2, 52 + index * 64));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// Galpão de duas naves lado a lado (Parque Científico e Tecnológico): telhados de duas águas com cumeeiras paralelas
+// ao lado maior (perfil em M na fachada), chapa metálica azul ondulada, faixa bege de alvenaria embaixo,
+// letreiro azul com moldura vermelha na fachada principal (o lado menor voltado para `access`).
+function addTwinHall(group, points, {eave, ridge, access, roofMaterial, wallMaterial}) {
+  const longest = points.reduce((index, point, i) => point.distanceToSquared(points[(i + 1) % 4]) >
+    points[index].distanceToSquared(points[(index + 1) % 4]) ? i : index, 0);
+  const [a, b, c, d] = points.map((_, i) => points[(longest + i) % 4]);
+  const m = a.clone().lerp(d, .5);
+  const n = b.clone().lerp(c, .5);
+  for (const nave of [[a, b, n, m], [m, n, c, d]]) addGymRoof(group, nave, eave, ridge, roofMaterial, wallMaterial);
+
+  const details = boxBatches(group);
+  const beige = material('#d8cfa8');
+  const rib = material('#1b3590');
+  const trim = material('#e9eae4');
+  const red = material('#d8432f');
+  const edges = edgesOf(points);
+  const place = (edge, along, y, out, w, h, depth, surface) => {
+    const {x, z} = atEdge(edge, along, out);
+    details.add(surface, w, h, depth, x, y, z, edge.yaw);
+  };
+  for (const edge of edges) {
+    const {length} = edge;
+    place(edge, length / 2, 1.3, .015, length + .03, 2.6, .03, beige);
+    place(edge, length / 2, eave - .1, .08, length + .16, .22, .18, trim);
+    for (let along = .45; along < length; along += .9) place(edge, along, (2.6 + eave) / 2, .04, .1, eave - 2.6, .1, rib);
+  }
+  const shortEdges = edges.filter(({length}) => length < edges.reduce((max, edge) => Math.max(max, edge.length), 0) * .9);
+  const front = access && shortEdges.length
+    ? shortEdges.reduce((best, edge) => atEdge(edge, edge.length / 2).distanceToSquared(access) <
+      atEdge(best, best.length / 2).distanceToSquared(access) ? edge : best)
+    : null;
+  if (front) {
+    const middle = front.length / 2;
+    const signWidth = Math.min(15, front.length * .4);
+    place(front, middle, 5.05, .18, signWidth + .9, 2.9, .22, red);
+    place(front, middle, 3.1, .12, signWidth - 1, 1.1, .18, material('#2443a8'));
+    const map = signTexture(['Parque Científico e Tecnológico', 'UniEVANGÉLICA']);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(signWidth, 2.15),
+      map ? new THREE.MeshStandardMaterial({map, roughness: .6}) : material('#2a3fb3'));
+    const {x, z} = atEdge(front, middle, .31);
+    sign.position.set(x, 5.05, z);
+    sign.rotation.y = front.yaw;
+    group.add(sign);
+  }
+  details.flush();
+  return front && {position: atEdge(front, front.length / 2 - 2.2, .7), outward: front.outward};
+}
+
 function boxBatches(group) {
   const batches = new Map();
   const transform = new THREE.Object3D();
   return {
-    add(surface, width, height, depth, x, y, z, yaw = 0) {
+    add(surface, width, height, depth, x, y, z, yaw = 0, pitch = 0) {
       const matrices = batches.get(surface) ?? [];
       if (!batches.has(surface)) batches.set(surface, matrices);
       transform.position.set(x, y, z);
-      transform.rotation.set(0, yaw, 0);
+      transform.rotation.set(pitch, yaw, 0, 'YXZ');
       transform.scale.set(width, height, depth);
       transform.updateMatrix();
       matrices.push(transform.matrix.clone());
@@ -146,7 +224,7 @@ function accessEdge(edges, point) {
   return closest;
 }
 
-function buildArchitecture(group, {points, edges, profile, height, access, roofDetails}) {
+function buildArchitecture(group, {points, edges, profile, height, base = 0, levels: dataLevels, access, roofDetails}) {
   const details = boxBatches(group);
   const frames = material('#293c39');
   const glass = material('#547878', {roughness: .25, metalness: .17});
@@ -157,17 +235,20 @@ function buildArchitecture(group, {points, edges, profile, height, access, roofD
   const metal = material('#a9b1a7');
   const entrance = accessEdge(edges, access);
   const hall = profile.windows === 'hall';
-  const levels = profile.levels ?? THREE.MathUtils.clamp(Math.round(height / 3.7), 1, 5);
-  const floorHeight = (height - .85) / levels;
+  const levels = dataLevels ?? profile.levels ?? THREE.MathUtils.clamp(Math.round(height / 3.7), 1, 5);
+  const floorHeight = dataLevels ? FLOOR_HEIGHT : (height - .85) / levels;
+  const ground = base < 1;
+  const capped = height - levels * floorHeight > .3;
   const place = (edge, along, y, out, w, h, d, surface) => {
     const {x, z} = atEdge(edge, along, out);
-    details.add(surface, w, h, d, x, y, z, edge.yaw);
+    details.add(surface, w, h, d, x, y + base, z, edge.yaw);
   };
 
   for (const [side, edge] of edges.entries()) {
     const {length} = edge;
-    if (!hall) place(edge, length / 2, height + .45, .03, length, .9, .38, coping);
-    place(edge, length / 2, .34, .05, length, .68, .32, accent);
+    if (!hall && capped) place(edge, length / 2, height + .45, .03, length, .9, .38, coping);
+    if (ground) place(edge, length / 2, .34, .05, length, .68, .32, accent);
+    else place(edge, length / 2, .1, .12, length, .2, .37, coping);
     if (length < 3.5) continue;
 
     const bayWidth = hall ? 11 : profile.windows === 'framed' ? 4.2 : 5.2;
@@ -175,13 +256,13 @@ function buildArchitecture(group, {points, edges, profile, height, access, roofD
     const spacing = length / bays;
     const span = spacing * (profile.windows === 'ribbon' ? .88 : profile.windows === 'vertical' ? .56 : .67);
     for (let level = 0; level < levels; level++) {
-      const y = .72 + (level + (hall ? .76 : .5)) * floorHeight;
+      const y = (ground ? .72 : 0) + (level + (hall ? .76 : .5)) * floorHeight;
       if (level && profile.windows !== 'vertical') {
         place(edge, length / 2, .57 + level * floorHeight, .12, length, .19, .37, coping);
       }
       for (let bay = 0; bay < bays; bay++) {
         const along = (bay + .5) * spacing;
-        if (!level && entrance?.edge === edge && Math.abs(along - entrance.along) < 2.8 + span / 2) continue;
+        if (!level && ground && entrance?.edge === edge && Math.abs(along - entrance.along) < 2.8 + span / 2) continue;
         const opening = floorHeight * (hall ? .16 : profile.windows === 'vertical' ? .69 : .53);
         const shade = (side * 3 + level * 7 + bay) % 13;
         place(edge, along, y, .10, span + .22, opening + .19, .28, frames);
@@ -195,7 +276,7 @@ function buildArchitecture(group, {points, edges, profile, height, access, roofD
     }
   }
 
-  if (entrance) {
+  if (entrance && ground) {
     const {edge, along} = entrance;
     place(edge, along, 1.62, .14, 4.7, 3.24, .52, frames);
     place(edge, along, 1.57, .48, 4.25, 2.98, .18, darkGlass);
@@ -209,13 +290,89 @@ function buildArchitecture(group, {points, edges, profile, height, access, roofD
 
   if (roofDetails && !hall) {
     const center = points.reduce((total, point) => total.add(point), new THREE.Vector3()).divideScalar(points.length);
-    details.add(coping, 5.4, 1.65, 4.7, center.x + 2, height + .82, center.z - 2);
-    details.add(metal, 2.9, .62, 1.7, center.x - 3, height + .31, center.z + 1.7);
-    details.add(frames, 2.6, .21, 1.4, center.x - 3, height + .70, center.z + 1.7);
+    details.add(coping, 5.4, 1.65, 4.7, center.x + 2, base + height + .82, center.z - 2);
+    details.add(metal, 2.9, .62, 1.7, center.x - 3, base + height + .31, center.z + 1.7);
+    details.add(frames, 2.6, .21, 1.4, center.x - 3, base + height + .70, center.z + 1.7);
   }
   details.flush();
 
-  return entrance && {position: atEdge(entrance.edge, entrance.along, .7), outward: entrance.edge.outward};
+  return entrance && ground && {position: atEdge(entrance.edge, entrance.along, .7), outward: entrance.edge.outward};
+}
+
+// Pilares sob volumes elevados (`pilotis` nos dados), a cada ~6 m ao longo do contorno.
+function addPilotis(group, points, base, surface) {
+  const columns = boxBatches(group);
+  const center = points.reduce((total, point) => total.add(point), new THREE.Vector3()).divideScalar(points.length);
+  const inset = (point) => point.clone().add(center.clone().sub(point).setY(0).setLength(.45));
+  points.forEach((point, index) => {
+    const next = points[(index + 1) % points.length];
+    const count = Math.max(1, Math.round(point.distanceTo(next) / 6));
+    for (let step = 0; step < count; step++) {
+      const {x, z} = inset(point.clone().lerp(next, step / count));
+      columns.add(surface, .42, base, .42, x, base / 2, z);
+    }
+  });
+  columns.flush();
+}
+
+function insetPolygon(points, edges, distance) {
+  const lines = edges.map(({start, along, outward}) => ({origin: start.clone().addScaledVector(outward, -distance), along}));
+  return points.map((point, index) => {
+    const [a, b] = [lines[(index + lines.length - 1) % lines.length], lines[index]];
+    const cross = a.along.x * b.along.z - a.along.z * b.along.x;
+    if (Math.abs(cross) < 1e-6) return b.origin.clone();
+    const t = ((b.origin.x - a.origin.x) * b.along.z - (b.origin.z - a.origin.z) * b.along.x) / cross;
+    return a.origin.clone().addScaledVector(a.along, t);
+  });
+}
+
+// ALETAS DESATIVADAS POR ENQUANTO. O código abaixo (addAleta e o ramo `style === 'aleta'` em createCampusModel)
+// continua pronto. Para reativar, devolva estas duas features a public/data/buildings.geojson, logo após "bloco-b2":
+//   {"type":"Feature","id":"aleta-oeste","properties":{"kind":"context","levels":3,"baseMeters":3.5,"pilotis":true,"style":"aleta","heightMeters":14.85,"heightStatus":"estimated","geometryStatus":"aerial","osmWayId":1193860334,"reference":"osm"},"geometry":{"type":"Polygon","coordinates":[[[-48.9441731,-16.294673],[-48.9441144,-16.2946845],[-48.944276,-16.2954556],[-48.9443347,-16.2954441],[-48.9441731,-16.294673]]]}},
+//   {"type":"Feature","id":"aleta-oeste-bloco-d","properties":{"kind":"context","levels":1,"baseMeters":3.5,"pilotis":true,"style":"aleta","heightMeters":7.85,"heightStatus":"estimated","geometryStatus":"aerial","osmWayId":1193860334,"reference":"osm"},"geometry":{"type":"Polygon","coordinates":[[[-48.9441283,-16.2944594],[-48.9440696,-16.2944708],[-48.9441144,-16.2946845],[-48.9441731,-16.294673],[-48.9441283,-16.2944594]]]}},
+
+// Aleta lateral aberta (fachada oeste de B1 a D): lajes, pilastras marrons, peitoris e brises de ripas inclinados,
+// com um núcleo recuado. Segue a foto da fachada, com pilotis no térreo.
+function addAleta(group, points, {base, levels, top}) {
+  const wall = material('#e2d2a6');
+  const pilaster = material('#8f6b5b');
+  const louver = material('#c8a77d');
+  const core = material('#b9ab88');
+  const edges = edgesOf(points);
+  const roofLevel = base + levels * FLOOR_HEIGHT;
+  const body = polygonMesh(insetPolygon(points, edges, 1.7), core, base, roofLevel - base);
+  group.add(body);
+  for (let level = 0; level <= levels; level++) {
+    group.add(polygonMesh(points, wall, base + level * FLOOR_HEIGHT - .3, .3));
+  }
+  const details = boxBatches(group);
+  const place = (edge, along, y, out, w, h, d, surface, pitch = 0) => {
+    const {x, z} = atEdge(edge, along, out);
+    details.add(surface, w, h, d, x, y, z, edge.yaw, pitch);
+  };
+  for (const edge of edges) {
+    const {length} = edge;
+    place(edge, length / 2, roofLevel + (top - roofLevel) / 2, .05, length + .1, top - roofLevel, .25, wall);
+    const bays = Math.max(1, Math.round(length / 3.4));
+    const spacing = length / bays;
+    for (let bay = 0; bay <= bays; bay++) {
+      place(edge, bay * spacing, (base - .3 + top) / 2, .12, .46, top - base + .3, .5, pilaster);
+    }
+    if (length < 8) {
+      place(edge, length / 2, (base + roofLevel) / 2, -.1, length - .2, roofLevel - base, .2, wall);
+      continue;
+    }
+    for (let level = 0; level < levels; level++) {
+      const ceiling = base + (level + 1) * FLOOR_HEIGHT - .3;
+      for (let bay = 0; bay < bays; bay++) {
+        const along = (bay + .5) * spacing;
+        place(edge, along, ceiling - .32, .38, spacing - .6, .05, .95, louver, .72);
+        place(edge, along, base + level * FLOOR_HEIGHT + .6, .02, spacing - .46, 1.2, .14, wall);
+      }
+    }
+  }
+  details.flush();
+  return body;
 }
 
 function addGround(scene, context) {
@@ -320,24 +477,48 @@ export function createCampusModel({buildings, context, destinations}) {
     const profile = profiles[id] ?? (destination ? campusProfile : contextProfile);
     const access = destination?.entry.coordinates ? campusPosition(destination.entry.coordinates) : null;
     const approach = destination?.approachCoordinates ? campusPosition(destination.approachCoordinates) : access;
-    const base = kind === 'bridge' ? 3 : .11;
+    const base = properties.baseMeters ?? (kind === 'bridge' ? 3 : .11);
     const group = new THREE.Group();
     group.name = destination?.name ?? id;
-    const wallHeight = id === 'ginasio' ? height - 6 : height;
+    if (properties.style === 'aleta') {
+      const body = addAleta(group, points, {base, levels: properties.levels, top: height});
+      if (properties.pilotis) addPilotis(group, points, base - .3, material('#d8cdb0'));
+      scene.add(group);
+      blockers.push(body);
+      continue;
+    }
+    const twinHall = properties.roof === 'twin-gable';
+    const wallHeight = id === 'ginasio' ? height - 6 : twinHall ? properties.eaveMeters : height;
     const roofMaterial = material(profile.roof);
     const wallMaterial = material(profile.wall);
     const body = polygonMesh(points, roofMaterial, base, wallHeight - base, wallMaterial);
     group.add(body);
     if (id === 'ginasio') addGymRoof(group, points, wallHeight, height, roofMaterial, wallMaterial);
+    const hallEntrance = twinHall
+      ? addTwinHall(group, points, {eave: wallHeight, ridge: height, access: approach, roofMaterial, wallMaterial})
+      : null;
+    if (properties.pilotis) addPilotis(group, points, base, wallMaterial);
     scene.add(group);
     blockers.push(body);
-    if (!destination) continue;
+    // Volumes de apoio com `levels` (ligação e pátio entre B1 e B2) ganham fachada, mas não viram destino.
+    if (!destination && !properties.levels) continue;
     const isSubdivision = properties.geometryStatus === 'subdivision';
     const edges = edgesOf(points).filter((_, index) =>
       !isSubdivision || !sharedEdges.has(subdivisionEdgeKey(properties.osmWayId, ring, index)));
-    const entrance = buildArchitecture(group, {points, edges, profile, height: wallHeight, access: approach, roofDetails: !isSubdivision});
+    const stacked = base > 1;
+    const entrance = twinHall ? hallEntrance : buildArchitecture(group, {
+      points, edges, profile, height: wallHeight - (stacked ? base : 0), base: stacked ? base : 0,
+      levels: properties.levels, access: approach, roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
+    });
+    if (!destination) continue;
+    // Um volume coberto por outro (a Biblioteca sob o B1) recebe o contorno rente ao próprio topo, por fora das paredes.
+    const covered = properties.levels && height - (stacked ? base : 0) - properties.levels * FLOOR_HEIGHT < .3;
+    const center = points.reduce((total, point) => total.add(point), new THREE.Vector3()).divideScalar(points.length);
+    const outlinePoints = points.map((point) => covered
+      ? point.clone().add(point.clone().sub(center).setY(0).setLength(.6)).setY(height + .08)
+      : new THREE.Vector3(point.x, height + 1.18, point.z));
     const outline = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(points.map(({x, z}) => new THREE.Vector3(x, height + 1.18, z))),
+      new THREE.BufferGeometry().setFromPoints(outlinePoints),
       new THREE.LineBasicMaterial({color: '#92f8ad'}),
     );
     outline.visible = false;

@@ -123,32 +123,64 @@
       ]
     },
     {
-      "id": "biblioteca",
-      "name": "Bloco B1 · Biblioteca Central",
+      "id": "bloco-b1",
+      "name": "Bloco B1",
       "shortName": "B1",
-      "kind": "Biblioteca Central",
+      "kind": "Pavimentos superiores · Biblioteca no térreo",
       "laboratories": [
         "Laboratório 09 · Piso 2 · Sala B1 301",
         "Laboratório 10 · Piso 2 · Sala B1 302"
       ],
       "sector": "leste",
-      "icon": "book",
+      "icon": "building",
       "labelCoordinates": [
-        -48.9440678,
-        -16.2954304
+        -48.9440447,
+        -16.2954455
       ],
       "approachCoordinates": [
-        -48.944106,
-        -16.2952793
+        -48.943991,
+        -16.2955538
+      ],
+      "placementStatus": "approximate",
+      "entry": {
+        "coordinates": null,
+        "status": "unknown",
+        "description": "Os pavimentos superiores do B1 ficam acima da Biblioteca Central. A circulação vertical ainda não foi identificada nas fontes consultadas.",
+        "sources": [],
+        "photo": null
+      },
+      "photoNote": null,
+      "sources": [
+        "guia",
+        "osm",
+        "libraryBlock",
+        "campusImage"
+      ]
+    },
+    {
+      "id": "biblioteca",
+      "name": "Biblioteca Central",
+      "shortName": "Bib",
+      "kind": "Térreo dos blocos B1 e B2",
+      "laboratories": [],
+      "sector": "leste",
+      "icon": "book",
+      "labelCoordinates": [
+        -48.9441476,
+        -16.2954807
+      ],
+      "approachCoordinates": [
+        -48.943991,
+        -16.2955538
       ],
       "placementStatus": "approximate",
       "entry": {
         "coordinates": [
-          -48.944106,
-          -16.2952793
+          -48.943991,
+          -16.2955538
         ],
         "status": "demo",
-        "description": "Procure o Bloco B1. O memorial do campus registra rampas, escadas e piso tátil entre a Biblioteca e os demais blocos. O ponto no mapa ilustra a aproximação pelo lado voltado ao Bloco A.",
+        "description": "A Biblioteca ocupa o térreo dos blocos B1 e B2, ligados no térreo. O memorial do campus registra rampas, escadas e piso tátil entre a Biblioteca e os demais blocos. O ponto no mapa ilustra a aproximação pelo calçamento da fachada sul.",
         "sources": [
           "libraryAccess"
         ],
@@ -160,27 +192,26 @@
         "osm",
         "library",
         "libraryBlock",
-        "libraryFacade",
-        "campusImage"
+        "libraryFacade"
       ]
     },
     {
       "id": "bloco-b2",
       "name": "Bloco B2",
       "shortName": "B2",
-      "kind": "Enfermagem",
+      "kind": "Enfermagem · Biblioteca no térreo",
       "laboratories": [
         "Laboratório 11 · Piso 4 · Sala B2 410/411"
       ],
       "sector": "leste",
       "icon": "building",
       "labelCoordinates": [
-        -48.9440357,
-        -16.2951922
+        -48.9440092,
+        -16.2951849
       ],
       "approachCoordinates": [
-        -48.9442288,
-        -16.2953367
+        -48.944277,
+        -16.2951324
       ],
       "placementStatus": "approximate",
       "entry": {
@@ -208,18 +239,18 @@
       "sector": "leste",
       "icon": "building",
       "labelCoordinates": [
-        -48.9439193,
-        -16.2948195
+        -48.9438959,
+        -16.2948241
       ],
       "approachCoordinates": [
-        -48.9440669,
-        -16.2946645
+        -48.9440434,
+        -16.2946691
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": [
-          -48.9440669,
-          -16.2946645
+          -48.9440434,
+          -16.2946691
         ],
         "status": "demo",
         "description": "Identifique o Bloco C pelo lado do Bloco B, em direção aos blocos D e E. A Secretaria de Odontologia é uma referência institucional do prédio. O ponto ilustra o lado voltado ao corredor entre os blocos.",
@@ -241,22 +272,53 @@
       "id": "bloco-d",
       "name": "Bloco D",
       "shortName": "D",
-      "kind": "Praça de alimentação",
+      "kind": "Térreo · praça de alimentação no 2º andar",
       "sector": "leste",
       "icon": "building",
       "labelCoordinates": [
-        -48.9438599,
-        -16.294626
+        -48.9438668,
+        -16.2946247
       ],
       "approachCoordinates": [
-        -48.9440538,
-        -16.2947233
+        -48.9440607,
+        -16.2947219
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": null,
         "status": "unknown",
         "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "sources": [],
+        "photo": null
+      },
+      "photoNote": null,
+      "sources": [
+        "guia",
+        "osm",
+        "pdi"
+      ]
+    },
+    {
+      "id": "praca-alimentacao",
+      "name": "Praça de alimentação",
+      "shortName": "PA",
+      "kind": "2º andar do Bloco D",
+      "laboratories": [],
+      "sector": "leste",
+      "icon": "building",
+      "labelCoordinates": [
+        -48.9439868,
+        -16.2946047
+      ],
+      "approachCoordinates": [
+        -48.9440607,
+        -16.2947219
+      ],
+      "placementStatus": "cross-referenced",
+      "entry": {
+        "coordinates": null,
+        "status": "unknown",
+        "description": "A praça de alimentação ocupa o 2º andar do Bloco D. O acesso ainda não foi identificado nas fontes consultadas.",
         "sources": [],
         "photo": null
       },
@@ -473,7 +535,7 @@
       "id": "tecnologico",
       "name": "Centro Tecnológico",
       "shortName": "CT",
-      "kind": "Área acadêmica · setor leste",
+      "kind": "Parque Científico e Tecnológico",
       "laboratories": [
         "Laboratório CT"
       ],

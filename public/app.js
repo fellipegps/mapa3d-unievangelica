@@ -122,11 +122,17 @@ async function init() {
     entryLabel.hidden = !hasPoint;
     accessLegend.classList.toggle('confirmed', confirmed);
     accessLegendLabel.lastChild.textContent = confirmed ? ' Entrada confirmada' : ' Acesso a confirmar';
-    const {heightMeters, heightStatus, geometryStatus} = buildingById.get(id).properties;
-    const geometryLabel = {osm: 'Contorno OpenStreetMap. ', subdivision: 'Subdivisão ilustrativa de um contorno OpenStreetMap. ', demo: 'Contorno esquemático. '};
+    const {heightMeters, heightStatus, geometryStatus, levels, baseMeters} = buildingById.get(id).properties;
+    const geometryLabel = {osm: 'Contorno OpenStreetMap. ', subdivision: 'Subdivisão ilustrativa de um contorno OpenStreetMap. ',
+      aerial: 'Contorno OpenStreetMap ajustado sobre imagem aérea. ',
+      aligned: 'Contorno OpenStreetMap alinhado à fachada oeste de B1 e B2. ', demo: 'Contorno esquemático. '};
+    const firstLevel = Math.round((baseMeters ?? 0) / 3.5) + 1;
+    const levelLabel = !levels ? '' : levels === 1
+      ? (firstLevel === 1 ? 'Térreo. ' : 'Pavimento ' + firstLevel + '. ')
+      : (firstLevel === 1 ? levels + ' pavimentos. ' : 'Pavimentos ' + firstLevel + ' a ' + (firstLevel + levels - 1) + '. ');
     get('detail-data').textContent =
       (geometryLabel[geometryStatus] ?? 'Contorno cartográfico. ') +
-      (destination.placementStatus === 'approximate' ? 'Associação do bloco ao volume aproximada. ' : '') +
+      (destination.placementStatus === 'approximate' ? 'Associação do bloco ao volume aproximada. ' : '') + levelLabel +
       'Altura ' + (heightStatus === 'estimated' ? 'estimada' : 'documentada') + ' de ' + heightMeters + ' m.';
     get('sources').open = false;
     sourceLinks(get('detail-sources'), [...destination.sources, ...destination.entry.sources], sources);

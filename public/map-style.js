@@ -57,7 +57,7 @@ export function mapStyle(buildings, context) {
             ['match', ['get', 'kind'], 'destination', colors.destination, 'bridge', colors.bridge, colors.context],
           ],
           'fill-extrusion-height': ['get', 'heightMeters'],
-          'fill-extrusion-base': ['case', hasKind('bridge'), 3, 0],
+          'fill-extrusion-base': ['coalesce', ['get', 'baseMeters'], ['case', hasKind('bridge'), 3, 0]],
         },
       },
     ],

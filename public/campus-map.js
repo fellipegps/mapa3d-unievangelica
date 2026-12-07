@@ -178,7 +178,7 @@ function configureCanvas3D({element, buildings, context, markers, onBearing, onS
     for (const {id, geometry, properties} of volumes) {
       const {kind, shade, heightMeters} = properties;
       const ring = geometry.coordinates[0].slice(0, -1);
-      const base = ring.map((point) => project(point, kind === 'bridge' ? 3 : 0));
+      const base = ring.map((point) => project(point, properties.baseMeters ?? (kind === 'bridge' ? 3 : 0)));
       const roof = ring.map((point) => project(point, heightMeters));
       const color = kind === 'tree' ? colors.tree[shade] : id === activeId ? colors.selected : colors[kind];
       const destination = kind === 'destination' ? id : undefined;
