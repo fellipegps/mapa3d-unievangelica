@@ -77,10 +77,10 @@ function addGymRoof(group, points, base, top, roofMaterial, wallMaterial) {
   face([b, c, second], second.clone().sub(first), wallMaterial);
 }
 
-function signTexture(lines) {
+function signTexture(lines, aspect = 1024 / 168) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
+  canvas.width = Math.round(168 * aspect);
   canvas.height = 168;
   const context = canvas.getContext('2d');
   context.fillStyle = '#2a3fb3';
@@ -89,7 +89,8 @@ function signTexture(lines) {
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = 'bold 54px Arial, sans-serif';
-  lines.forEach((line, index) => context.fillText(line, canvas.width / 2, 52 + index * 64));
+  lines.forEach((line, index) => context.fillText(line, canvas.width / 2,
+    canvas.height / 2 + (index - (lines.length - 1) / 2) * 64, canvas.width - 30));
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -143,6 +144,91 @@ function addTwinHall(group, points, {eave, ridge, access, roofMaterial, wallMate
   }
   details.flush();
   return front && {position: atEdge(front, front.length / 2 - 2.2, .7), outward: front.outward};
+}
+
+function letterTexture(letter) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 160;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#8a5546';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#f4f1ea';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = 'bold 118px Arial, sans-serif';
+  context.fillText(letter, 64, 84);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Frente do Bloco D: na fachada leste, entre os dois vértices, ficam lado a lado um pilar marrom alto com a letra do
+// bloco, a entrada do primeiro letreiro, a torre de vidro espelhado, a entrada do segundo letreiro e outro pilar igual.
+// A face é a mais externa voltada para `facing`; a sequência começa na ponta `from`.
+const facings = {south: new THREE.Vector3(0, 0, 1), north: new THREE.Vector3(0, 0, -1),
+  east: new THREE.Vector3(1, 0, 0), west: new THREE.Vector3(-1, 0, 0)};
+// A face mais externa voltada para `facing` (num recorte em L há mais de uma face com a mesma orientação).
+function outermostEdge(edges, facing) {
+  const reach = (edge) => atEdge(edge, edge.length / 2).dot(facings[facing]);
+  return edges.filter((candidate) => candidate.outward.dot(facings[facing]) > .8)
+    .reduce((best, candidate) => !best || reach(candidate) > reach(best) ? candidate : best, null);
+}
+
+function addFrontEntrances(group, edges, {facing, from, entrances, label}) {
+  const edge = outermostEdge(edges, facing);
+  if (!edge) return null;
+  const fromStart = edge.start.dot(facings[from]) >= atEdge(edge, edge.length).dot(facings[from]);
+  const along = (distance) => fromStart ? distance : edge.length - distance;
+  const details = boxBatches(group);
+  const brick = material('#8a5546');
+  const glass = material('#8fb0bb', {roughness: .1, metalness: .35});
+  const darkGlass = material('#3e5359', {roughness: .2, metalness: .3});
+  const mullion = material('#5d6a6c', {roughness: .5});
+  const doorway = material('#2b3436', {roughness: .4});
+  const red = material('#cf3a2c');
+  const place = (distance, y, out, w, h, depth, surface) => {
+    const {x, z} = atEdge(edge, along(distance), out);
+    details.add(surface, w, h, depth, x, y, z, edge.yaw);
+  };
+  const plane = (distance, y, out, w, h, map, fallback) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      map ? new THREE.MeshStandardMaterial({map, roughness: .6}) : fallback);
+    const at = atEdge(edge, along(distance), out);
+    mesh.position.set(at.x, y, at.z);
+    mesh.rotation.y = edge.yaw;
+    group.add(mesh);
+  };
+  const pillarWidth = 1.6;
+  const pillarTop = 13.4;
+  const tower = Math.min(3.2, edge.length * .22);
+  const width = (edge.length - 2 * pillarWidth - tower - 1.2) / 2;
+  // Pilares iguais nos dois vértices da fachada, no mesmo alinhamento, com a letra do bloco no topo.
+  for (const distance of [pillarWidth / 2, edge.length - pillarWidth / 2]) {
+    place(distance, pillarTop / 2, .6, pillarWidth, pillarTop, 1.2, brick);
+    if (label) plane(distance, pillarTop - 1.3, 1.21, 1.15, 1.45, letterTexture(label), brick);
+  }
+  // Entradas lado a lado: vão escuro da porta, letreiro azul de moldura vermelha e pano de vidro escuro acima.
+  const doors = [pillarWidth + .3 + width / 2, edge.length - pillarWidth - .3 - width / 2];
+  doors.forEach((middle, index) => {
+    place(middle, 1.6, .4, width, 3.2, .24, doorway);
+    place(middle, 6.85, .45, width, 4.7, .2, darkGlass);
+    for (let d = -width / 2; d <= width / 2 + .01; d += width / 3) place(middle + d, 6.85, .58, .08, 4.7, .08, mullion);
+    place(middle, 4.05, .7, width + .2, 1.5, .25, red);
+    plane(middle, 4.05, .84, width - .15, 1.2, signTexture(entrances[index], (width - .15) / 1.2), material('#2a3fb3'));
+  });
+  // Torre de vidro espelhado entre as duas entradas, com pilares marrons nas laterais.
+  const towerMiddle = edge.length / 2;
+  const towerTop = 11.2;
+  const jut = 1.1;
+  place(towerMiddle, towerTop / 2, jut / 2, tower, towerTop, jut + .1, glass);
+  for (let d = -tower / 2; d <= tower / 2 + .01; d += tower / 3) place(towerMiddle + d, towerTop / 2, jut + .02, .09, towerTop, .09, mullion);
+  for (let y = 1.4; y < towerTop; y += 1.4) place(towerMiddle, y, jut + .02, tower, .07, .09, mullion);
+  for (const side of [-1, 1]) place(towerMiddle + side * (tower / 2 + .1), towerTop / 2, jut / 2 + .1, .3, towerTop, jut + .3, brick);
+  place(towerMiddle, towerTop + .1, jut / 2, tower + .5, .2, jut + .3, brick);
+  details.flush();
+  return {position: atEdge(edge, along(doors[1]), .9), outward: edge.outward};
 }
 
 // Letreiro de faixa comprida (como o da Praça de alimentação): painéis brancos iguais nas duas pontas com a marca
@@ -570,10 +656,16 @@ export function createCampusModel({buildings, context, destinations}) {
     const edges = edgesOf(points).filter((_, index) =>
       !isSubdivision || !sharedEdges.has(subdivisionEdgeKey(properties.osmWayId, ring, index)));
     const stacked = base > 1;
-    const entrance = twinHall ? hallEntrance : buildArchitecture(group, {
-      points, edges, profile, height: wallHeight - (stacked ? base : 0), base: stacked ? base : 0,
-      levels: properties.levels, access: approach, roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
+    const frontEntrances = properties.frontEntrances;
+    // A fachada coberta pelas entradas (Bloco D e a praça acima dele) fica sem as janelas padrão.
+    const blankFacing = properties.blankFacade ?? frontEntrances?.facing;
+    const blankEdge = blankFacing && outermostEdge(edges, blankFacing);
+    let entrance = twinHall ? hallEntrance : buildArchitecture(group, {
+      points, edges: edges.filter((edge) => edge !== blankEdge), profile, height: wallHeight - (stacked ? base : 0), base: stacked ? base : 0,
+      levels: properties.levels, access: frontEntrances ? null : approach,
+      roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
     });
+    if (frontEntrances) entrance = addFrontEntrances(group, edges, frontEntrances) ?? entrance;
     if (!destination) continue;
     if (properties.sign) {
       const signEdge = accessEdge(edges, approach)?.edge ?? edges[0];

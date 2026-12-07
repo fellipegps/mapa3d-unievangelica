@@ -280,14 +280,17 @@
         -16.2946247
       ],
       "approachCoordinates": [
-        -48.9440607,
-        -16.2947219
+        -48.9435774,
+        -16.2946189
       ],
       "placementStatus": "cross-referenced",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9435774,
+          -16.2946189
+        ],
+        "status": "confirmed",
+        "description": "Entradas no térreo, lado a lado na fachada leste (a da frente, voltada à rua e ao estacionamento): o Laboratório de Análises Clínicas e a Farmácia Escola, com a torre de vidro entre as duas e um pilar com a letra D em cada ponta da fachada.",
         "sources": [],
         "photo": null
       },
