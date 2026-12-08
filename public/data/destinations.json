@@ -478,14 +478,17 @@
         -16.292904
       ],
       "approachCoordinates": [
-        -48.9438339,
-        -16.2930156
+        -48.9433441,
+        -16.2929639
       ],
       "placementStatus": "approximate",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9433441,
+          -16.2929639
+        ],
+        "status": "confirmed",
+        "description": "A entrada fica no centro da fachada leste do Bloco H, a do letreiro azul UniEVANGÉLICA | EAD, voltada para o estacionamento.",
         "sources": [],
         "photo": null
       },
