@@ -243,17 +243,17 @@
         -16.2948241
       ],
       "approachCoordinates": [
-        -48.9440434,
-        -16.2946691
+        -48.9436477,
+        -16.2948727
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": [
-          -48.9440434,
-          -16.2946691
+          -48.9436477,
+          -16.2948727
         ],
-        "status": "demo",
-        "description": "Identifique o Bloco C pelo lado do Bloco B, em direção aos blocos D e E. A Secretaria de Odontologia é uma referência institucional do prédio. O ponto ilustra o lado voltado ao corredor entre os blocos.",
+        "status": "confirmed",
+        "description": "A entrada fica no centro da lateral leste do Bloco C, a que fica voltada para a avenida ao lado da Clínica Odontológica: uma porta estreita sob a marquise de concreto, abaixo da coluna de janelas.",
         "sources": [
           "campusImage",
           "blockC"
@@ -266,6 +266,40 @@
         "osm",
         "blockC",
         "campusImage"
+      ]
+    },
+    {
+      "id": "clinica-odontologica",
+      "name": "Clínica Odontológica de Ensino",
+      "shortName": "CO",
+      "kind": "Clínica-escola de Odontologia",
+      "laboratories": [],
+      "sector": "leste",
+      "icon": "building",
+      "labelCoordinates": [
+        -48.9438148,
+        -16.2950319
+      ],
+      "approachCoordinates": [
+        -48.9436778,
+        -16.2950799
+      ],
+      "placementStatus": "cross-referenced",
+      "entry": {
+        "coordinates": [
+          -48.9436778,
+          -16.2950799
+        ],
+        "status": "confirmed",
+        "description": "A entrada fica na ponta de vidro em ângulo da clínica, voltada para a avenida, entre os blocos C e B2, sob a faixa azul com o nome da clínica.",
+        "sources": [
+          "osm"
+        ],
+        "photo": null
+      },
+      "photoNote": "Foto da entrada indisponível.",
+      "sources": [
+        "osm"
       ]
     },
     {
