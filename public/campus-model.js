@@ -190,6 +190,83 @@ function addBlockLetters(group, edges, letter, top) {
   }
 }
 
+// Faixa comprida de cor com um título em branco (como a faixa azul da Biblioteca Central). O título fica centrado em
+// `textAt`, a fração do comprimento da faixa onde está a porta.
+function bandTexture(title, aspect, textAt = .5, color = '#2638a8') {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.height = 96;
+  canvas.width = Math.min(8192, Math.round(96 * aspect));
+  const context = canvas.getContext('2d');
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = 'bold 60px Arial, sans-serif';
+  context.fillText(title, canvas.width * textAt, 52);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+const BAND_BAY = 8.4;
+
+// A porta da Biblioteca fica centrada no vão entre duas pilastras mais próximo do acesso (como na foto).
+function libraryDoorAlong(edge, access, shift = 0) {
+  const wanted = access ? access.clone().sub(edge.start).dot(edge.along) : edge.length / 2;
+  const spacing = edge.length / Math.max(1, Math.round(edge.length / BAND_BAY));
+  const bay = THREE.MathUtils.clamp(Math.floor(wanted / spacing) + shift, 0, Math.round(edge.length / spacing) - 1);
+  return (bay + .5) * spacing;
+}
+
+// Frente da Biblioteca Central (térreo do B1): faixa azul com o nome ao longo de toda a fachada, porta de vidro
+// sob o nome.
+function addLibraryFront(group, edges, {facing, title, doorShift}, access) {
+  const edge = outermostEdge(edges, facing);
+  if (!edge) return null;
+  const door = libraryDoorAlong(edge, access, doorShift);
+  const details = boxBatches(group);
+  const place = (along, y, out, w, h, depth, surface) => {
+    const {x, z} = atEdge(edge, along, out);
+    details.add(surface, w, h, depth, x, y, z, edge.yaw);
+  };
+  const frames = material('#3d4442');
+  const glass = material('#3f5553', {roughness: .15, metalness: .3});
+  // Porta de vidro com caixilhos.
+  place(door, 1.45, .3, 5.2, 2.9, .2, glass);
+  for (const d of [-2.6, -1.3, 0, 1.3, 2.6]) place(door + d, 1.45, .42, .1, 2.9, .1, frames);
+  place(door, 2.92, .42, 5.3, .1, .12, frames);
+  // Faixa azul contínua com o nome centrado sobre a porta.
+  const length = edge.length + .2;
+  const map = bandTexture(title, length / .95, (door + .1) / length);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(length, .95, .3), [
+    ...Array(4).fill(material('#2638a8')),
+    map ? new THREE.MeshStandardMaterial({map, roughness: .6}) : material('#2638a8'),
+    material('#2638a8'),
+  ]);
+  const bandAt = atEdge(edge, edge.length / 2, .72);
+  band.position.set(bandAt.x, 3.55, bandAt.z);
+  band.rotation.y = edge.yaw;
+  band.castShadow = true;
+  group.add(band);
+  details.flush();
+  return {position: atEdge(edge, door, .9), outward: edge.outward};
+}
+
+// Faixa colorida contínua numa fachada (a faixa rosa entre andares do B1).
+function addStripe(group, edges, {facing, y, color, height = .9}) {
+  const edge = outermostEdge(edges, facing);
+  if (!edge) return;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(edge.length + .2, height, .5), material(color));
+  const at = atEdge(edge, edge.length / 2, .3);
+  stripe.position.set(at.x, y, at.z);
+  stripe.rotation.y = edge.yaw;
+  stripe.castShadow = true;
+  group.add(stripe);
+}
+
 // Frente do Bloco D: na fachada leste, entre os dois vértices, ficam lado a lado um pilar marrom alto com a letra do
 // bloco, a entrada do primeiro letreiro, a torre de vidro espelhado, a entrada do segundo letreiro e outro pilar igual.
 // A face é a mais externa voltada para `facing`; a sequência começa na ponta `from`.
@@ -400,7 +477,7 @@ function accessEdge(edges, point) {
   return closest;
 }
 
-function buildArchitecture(group, {points, edges, profile, height, base = 0, levels: dataLevels, access, roofDetails}) {
+function buildArchitecture(group, {points, edges, profile, height, base = 0, levels: dataLevels, access, roofDetails, band}) {
   const details = boxBatches(group);
   const frames = material('#293c39');
   const glass = material('#547878', {roughness: .25, metalness: .17});
@@ -410,6 +487,8 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   const coping = material(profile.wall);
   const plinth = material(profile.base ?? profile.accent);
   const metal = material('#a9b1a7');
+  // Vidro espelhado azulado das faixas de janela da frente da Biblioteca (fotos da fachada sul do B1).
+  const mirror = material('#93abbb', {roughness: .1, metalness: .4});
   const entrance = accessEdge(edges, access);
   const hall = profile.windows === 'hall';
   const levels = dataLevels ?? profile.levels ?? THREE.MathUtils.clamp(Math.round(height / 3.7), 1, 5);
@@ -432,6 +511,10 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     if (ground) place(edge, length / 2, .34, .05, length, .68, .32, plinth);
     else place(edge, length / 2, .1, .12, length, .2, .37, coping);
     if (length < 3.5) continue;
+    if (band?.edge === edge) {
+      addBandWindows(edge, band.door);
+      continue;
+    }
 
     const bayWidth = hall ? 11 : profile.windows === 'framed' ? 4.2 : 5.2;
     const bays = Math.max(1, Math.round(length / bayWidth));
@@ -455,6 +538,31 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     }
     for (let bay = 1; bay < bays; bay += profile.windows === 'ribbon' || profile.letters ? 2 : 3) {
       place(edge, bay * spacing, height / 2, .23, profile.windows === 'vertical' ? .72 : .38, height, .56, accent);
+    }
+  }
+
+  // Fachada da frente da Biblioteca/B1: em cada vão entre pilastras marrons, uma faixa larga de vidro espelhado
+  // com montantes finos, e parede bege lisa entre um andar e outro.
+  function addBandWindows(edge, door) {
+    const {length} = edge;
+    const bays = Math.max(1, Math.round(length / BAND_BAY));
+    const spacing = length / bays;
+    const span = spacing - 1.15;
+    const opening = floorHeight * .42;
+    for (let bay = 0; bay <= bays; bay++) {
+      place(edge, bay * spacing, height / 2, .23, .62, height, .56, accent);
+    }
+    for (let level = 0; level < levels; level++) {
+      const y = (ground ? .72 : 0) + (level + .55) * floorHeight;
+      for (let bay = 0; bay < bays; bay++) {
+        const along = (bay + .5) * spacing;
+        if (!level && ground && door !== undefined && Math.abs(along - door) < spacing / 2) continue;
+        place(edge, along, y, .1, span + .12, opening + .12, .26, frames);
+        place(edge, along, y, .26, span, opening, .08, mirror);
+        const panes = Math.max(3, Math.round(span / 1.6));
+        for (let pane = 1; pane < panes; pane++) place(edge, along - span / 2 + pane * span / panes, y, .32, .07, opening, .07, frames);
+        place(edge, along, y - opening / 2 - .08, .24, span + .2, .1, .34, coping);
+      }
     }
   }
 
@@ -690,14 +798,19 @@ export function createCampusModel({buildings, context, destinations}) {
     const stacked = base > 1;
     const frontEntrances = properties.frontEntrances;
     // A fachada coberta pelas entradas (Bloco D e a praça acima dele) fica sem as janelas padrão.
+    const libraryFront = properties.libraryFront;
     const blankFacing = properties.blankFacade ?? frontEntrances?.facing;
     const blankEdge = blankFacing && outermostEdge(edges, blankFacing);
+    const bandEdge = properties.bandWindows && outermostEdge(edges, properties.bandWindows);
+    const band = bandEdge && {edge: bandEdge, door: libraryFront ? libraryDoorAlong(bandEdge, access ?? approach, libraryFront.doorShift) : undefined};
     let entrance = twinHall ? hallEntrance : buildArchitecture(group, {
       points, edges: edges.filter((edge) => edge !== blankEdge), profile, height: wallHeight - (stacked ? base : 0), base: stacked ? base : 0,
-      levels: properties.levels, access: frontEntrances ? null : approach,
-      roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
+      levels: properties.levels, access: frontEntrances || libraryFront ? null : approach,
+      roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1, band,
     });
     if (frontEntrances) entrance = addFrontEntrances(group, edges, frontEntrances) ?? entrance;
+    if (libraryFront) entrance = addLibraryFront(group, edges, libraryFront, access ?? approach) ?? entrance;
+    if (properties.stripe) addStripe(group, edges, properties.stripe);
     if (profile.letters && /^[A-Z]\d?$/.test(destination?.shortName ?? '') && !frontEntrances) {
       addBlockLetters(group, edges, destination.shortName, wallHeight);
     }
