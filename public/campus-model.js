@@ -8,20 +8,23 @@ const longitudeMeters = latitudeMeters * Math.cos(THREE.MathUtils.degToRad(origi
 export const FLOOR_HEIGHT = 3.5;
 export const PARAPET_HEIGHT = .85;
 
+// Cores das fotos dos blocos: fachada bege-acinzentada, pilastras verticais e arremate da platibanda em
+// marrom-arroxeado, letra do bloco em branco no topo. O Ginásio (amarelo) e o CT mantêm cores próprias.
+const blockColors = {wall: '#d6ceb6', roof: '#c9c4b5', accent: '#6e5250', base: '#c4bba2', letters: true};
 const profiles = {
-  biblioteca: {wall: '#d9c6a2', roof: '#c5bda8', accent: '#965c49', windows: 'ribbon'},
-  'bloco-b1': {wall: '#e7dcc3', roof: '#d6d3c6', accent: '#8b7960', windows: 'framed'},
-  'bloco-b2': {wall: '#e4dccb', roof: '#cfc6b0', accent: '#8b7960', windows: 'framed'},
-  'b1-b2-ligacao': {wall: '#e4dccb', roof: '#dedbd0', accent: '#8b7960', windows: 'framed'},
-  'b1-b2-patio-1': {wall: '#d8d2c2', roof: '#a9aca6', accent: '#8b7960', windows: 'framed'},
-  'b1-b2-patio-2': {wall: '#d8d2c2', roof: '#b4b6ae', accent: '#8b7960', windows: 'framed'},
-  'bloco-a': {levels: 4, wall: '#dcded0', roof: '#788c7e', accent: '#597766', windows: 'vertical'},
-  'bloco-c': {levels: 4, wall: '#ead8bc', roof: '#bcb5a1', accent: '#a67e4b', windows: 'framed'},
+  biblioteca: {...blockColors, windows: 'ribbon'},
+  'bloco-b1': {...blockColors, windows: 'framed'},
+  'bloco-b2': {...blockColors, windows: 'framed'},
+  'b1-b2-ligacao': {...blockColors, windows: 'framed'},
+  'b1-b2-patio-1': {...blockColors, roof: '#a9aca6', windows: 'framed'},
+  'b1-b2-patio-2': {...blockColors, roof: '#b4b6ae', windows: 'framed'},
+  'bloco-a': {...blockColors, levels: 4, windows: 'vertical'},
+  'bloco-c': {...blockColors, levels: 4, windows: 'framed'},
   ginasio: {levels: 1, wall: '#cbb561', roof: '#aab3b2', accent: '#667681', windows: 'hall'},
   tecnologico: {wall: '#2443a8', roof: '#eceee9', accent: '#d8cfa8', windows: 'hall'},
 };
 const contextProfile = {wall: '#bfc0ae', roof: '#a4ab9c', accent: '#8d9c90'};
-const campusProfile = {wall: '#e1d8c3', roof: '#b5b9ad', accent: '#8b7960', windows: 'framed'};
+const campusProfile = {...blockColors, windows: 'framed'};
 
 export function campusPosition([lng, lat], elevation = 0) {
   return new THREE.Vector3((lng - origin[0]) * longitudeMeters, elevation, (origin[1] - lat) * latitudeMeters);
@@ -146,22 +149,45 @@ function addTwinHall(group, points, {eave, ridge, access, roofMaterial, wallMate
   return front && {position: atEdge(front, front.length / 2 - 2.2, .7), outward: front.outward};
 }
 
-function letterTexture(letter) {
+function letterTexture(letter, background = '#8a5546') {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
+  canvas.width = 128 * Math.max(1, letter.length * .75);
   canvas.height = 160;
   const context = canvas.getContext('2d');
-  context.fillStyle = '#8a5546';
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (background) {
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
   context.fillStyle = '#f4f1ea';
+  if (!background) {
+    context.shadowColor = 'rgba(60, 45, 40, .45)';
+    context.shadowBlur = 6;
+  }
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = 'bold 118px Arial, sans-serif';
-  context.fillText(letter, 64, 84);
+  context.fillText(letter, canvas.width / 2, 84);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+// Letra do bloco em branco no alto das duas fachadas menores (cabeceiras), como o "J" e o "D" das fotos.
+function addBlockLetters(group, edges, letter, top) {
+  const map = letterTexture(letter, null);
+  if (!map) return;
+  const surface = new THREE.MeshStandardMaterial({map, transparent: true, roughness: .7});
+  const ends = [...edges].sort((a, b) => a.length - b.length).slice(0, 2);
+  const width = 1.3 * Math.max(1, letter.length * .75);
+  for (const edge of ends) {
+    if (edge.length < 8) continue;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 1.6), surface);
+    const at = atEdge(edge, edge.length / 2, .6);
+    mesh.position.set(at.x, top + .1, at.z);
+    mesh.rotation.y = edge.yaw;
+    group.add(mesh);
+  }
 }
 
 // Frente do Bloco D: na fachada leste, entre os dois vértices, ficam lado a lado um pilar marrom alto com a letra do
@@ -382,6 +408,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   const warmGlass = material('#a38b67', {roughness: .33, metalness: .05});
   const accent = material(profile.accent);
   const coping = material(profile.wall);
+  const plinth = material(profile.base ?? profile.accent);
   const metal = material('#a9b1a7');
   const entrance = accessEdge(edges, access);
   const hall = profile.windows === 'hall';
@@ -396,8 +423,13 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
 
   for (const [side, edge] of edges.entries()) {
     const {length} = edge;
-    if (!hall && capped) place(edge, length / 2, height + .45, .03, length, .9, .38, coping);
-    if (ground) place(edge, length / 2, .34, .05, length, .68, .32, accent);
+    if (!hall && capped) {
+      place(edge, length / 2, height + .45, .03, length, .9, .38, coping);
+      // Arremate marrom no topo da platibanda e nas quinas, como nas fotos.
+      if (profile.letters) place(edge, length / 2, height + .93, .03, length + .2, .14, .46, accent);
+    }
+    if (profile.letters) place(edge, .15, height / 2 + .2, .23, .38, height + .4, .56, accent);
+    if (ground) place(edge, length / 2, .34, .05, length, .68, .32, plinth);
     else place(edge, length / 2, .1, .12, length, .2, .37, coping);
     if (length < 3.5) continue;
 
@@ -421,7 +453,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
         place(edge, along, y - opening / 2 - .09, .24, span + .42, .14, .39, coping);
       }
     }
-    for (let bay = 1; bay < bays; bay += profile.windows === 'ribbon' ? 2 : 3) {
+    for (let bay = 1; bay < bays; bay += profile.windows === 'ribbon' || profile.letters ? 2 : 3) {
       place(edge, bay * spacing, height / 2, .23, profile.windows === 'vertical' ? .72 : .38, height, .56, accent);
     }
   }
@@ -666,6 +698,9 @@ export function createCampusModel({buildings, context, destinations}) {
       roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1,
     });
     if (frontEntrances) entrance = addFrontEntrances(group, edges, frontEntrances) ?? entrance;
+    if (profile.letters && /^[A-Z]\d?$/.test(destination?.shortName ?? '') && !frontEntrances) {
+      addBlockLetters(group, edges, destination.shortName, wallHeight);
+    }
     if (!destination) continue;
     if (properties.sign) {
       const signEdge = accessEdge(edges, approach)?.edge ?? edges[0];
