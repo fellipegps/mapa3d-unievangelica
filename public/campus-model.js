@@ -908,6 +908,84 @@ function addBanner(group, edge, {title, top, along = edge.length / 2}) {
   group.add(banner);
 }
 
+// Escadaria entre os blocos H e I (pedido de 2026-12-11, com a vista aérea): no lugar do volume cheio, uma escada
+// em "U" que sobe do térreo a todos os andares, com patamares ligando H e I em cada andar e uma cobertura contra
+// chuva no topo. A face voltada para fora dos blocos (`open`) fica aberta, só com guarda-corpos.
+function addOpenStair(group, points, height, {open = 'west', levels: dataLevels} = {}) {
+  const edges = edgesOf(points);
+  const edge = outermostEdge(edges, open);
+  const concrete = material('#e2e4e0');
+  // Lances em cinza, para destacar a escada dos pisos e da cobertura.
+  const step = material('#8f9492');
+  const flightBody = material('#a2a6a4');
+  const rail = material('#7d8380', {roughness: .5, metalness: .3});
+  const roof = material('#eef0ec');
+  // Cobertura: laje fina no topo, do tamanho do vão entre H e I.
+  const canopy = polygonMesh(points, roof, height - .3, .3, concrete);
+  canopy.castShadow = true;
+  group.add(canopy);
+  if (!edge) return canopy;
+  const width = edge.length;
+  // Profundidade: até o ponto mais para dentro do contorno, a partir da face aberta.
+  const depth = Math.max(...points.map((point) => -point.clone().sub(edge.start).dot(edge.outward)));
+  const details = boxBatches(group);
+  // `inward` mede a distância para dentro a partir da face aberta.
+  const place = (along, y, inward, w, h, d, surface) => {
+    const {x, z} = atEdge(edge, along, -inward);
+    details.add(surface, w, h, d, x, y, z, edge.yaw);
+  };
+  const floors = dataLevels ?? Math.max(1, Math.round((height - .85) / FLOOR_HEIGHT));
+  const half = FLOOR_HEIGHT / 2;
+  const risers = 10;
+  const rise = half / risers;
+  const tread = .3;
+  const run = risers * tread;
+  const landing = 1.6;
+  const well = landing + run;
+  const flight = width / 2 - .15;
+  const railHeight = 1.05;
+  // Guarda-corpo vazado: corrimão no topo, uma barra no meio e montantes a cada 1,2 m.
+  const railing = (center, y, inward, length) => {
+    place(center, y + railHeight, inward, length, .06, .06, rail);
+    place(center, y + railHeight / 2, inward, length, .04, .04, rail);
+    const posts = Math.max(1, Math.round(length / 1.2));
+    for (let k = 0; k <= posts; k++) place(center - length / 2 + k * length / posts, y + railHeight / 2, inward, .05, railHeight, .05, rail);
+  };
+
+  // Pisos de cada andar, do fundo da escada até o fundo do vão, ligando H e I.
+  for (let floor = 1; floor < floors; floor++) {
+    const y = floor * FLOOR_HEIGHT;
+    place(width / 2, y - .15, (well + depth) / 2, width, .3, depth - well, concrete);
+  }
+  // Lances em "U": o primeiro sobe em direção à face aberta até o patamar intermediário; o segundo volta até o andar.
+  for (let floor = 0; floor < floors - 1; floor++) {
+    const y0 = floor * FLOOR_HEIGHT;
+    for (let i = 0; i < risers; i++) {
+      // Lance 1, metade esquerda: sobe de `well` para a face aberta.
+      const top1 = y0 + (i + 1) * rise;
+      place(width / 4, top1 - rise / 2, well - (i + .5) * tread, flight, rise, tread, step);
+      place(width / 4, (y0 + top1 - rise) / 2, well - (i + .5) * tread, flight, Math.max(.01, top1 - rise - y0), tread, flightBody);
+      // Lance 2, metade direita: sobe do patamar para dentro, até o andar de cima.
+      const top2 = y0 + half + (i + 1) * rise;
+      place(width * .75, top2 - rise / 2, landing + (i + .5) * tread, flight, rise, tread, step);
+      place(width * .75, (y0 + half + top2 - rise) / 2, landing + (i + .5) * tread, flight, Math.max(.01, top2 - rise - y0 - half), tread, flightBody);
+    }
+    // Patamar intermediário junto à face aberta, com guarda-corpo para fora.
+    place(width / 2, y0 + half - .1, landing / 2, width, .2, landing, concrete);
+    railing(width / 2, y0 + half, .05, width - .3);
+  }
+  // Parede baixa entre os lances, do chão até o último andar.
+  const coreTop = (floors - 1) * FLOOR_HEIGHT;
+  // No último andar não há lance subindo: guarda-corpo na borda do piso sobre o vão do lance de baixo.
+  railing(width / 4, coreTop, well + .03, width / 2 - .3);
+  place(width / 2, coreTop / 2, landing + run / 2, .12, coreTop, run, concrete);
+  // Beiral da cobertura na face aberta e pilares nas quinas.
+  place(width / 2, height - .45, .05, width + .2, .3, .3, concrete);
+  for (const along of [.15, width - .15]) place(along, (height - .3) / 2, .15, .3, height - .3, .3, concrete);
+  details.flush();
+  return canopy;
+}
+
 function boxBatches(group) {
   const batches = new Map();
   const transform = new THREE.Object3D();
@@ -1339,6 +1417,12 @@ export function createCampusModel({buildings, context, destinations}) {
     const base = properties.baseMeters ?? (kind === 'bridge' ? 3 : .11);
     const group = new THREE.Group();
     group.name = destination?.name ?? id;
+    if (properties.style === 'open-stair') {
+      const body = addOpenStair(group, points, height, {open: properties.openFacing, levels: properties.levels});
+      scene.add(group);
+      blockers.push(body);
+      continue;
+    }
     if (properties.style === 'aleta') {
       const body = addAleta(group, points, {base, levels: properties.levels, top: height});
       if (properties.pilotis) addPilotis(group, points, base - .3, material('#d8cdb0'));
