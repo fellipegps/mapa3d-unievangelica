@@ -384,35 +384,55 @@ function addGlassFront(group, edges, {facing}, height) {
 }
 
 // Letreiro azul do topo do Bloco H: "UniEVANGÉLICA | EAD" em branco, com o "EAD" separado por um traço vertical.
-function eadSignTexture(title, subtitle, aspect) {
+function eadSignTexture(title, subtitle, caption, aspect) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.height = 160;
-  canvas.width = Math.min(4096, Math.round(160 * aspect));
+  canvas.height = 256;
+  canvas.width = Math.min(4096, Math.round(256 * aspect));
   const context = canvas.getContext('2d');
-  context.fillStyle = '#2546c4';
+  // Chapa azul ondulada: fundo azul com nervuras verticais finas, como na foto.
+  context.fillStyle = '#3049c4';
   context.fillRect(0, 0, canvas.width, canvas.height);
+  const rib = Math.max(6, canvas.height / 26);
+  for (let x = 0; x < canvas.width; x += rib) {
+    context.fillStyle = 'rgba(10, 20, 80, .22)';
+    context.fillRect(x, 0, rib * .28, canvas.height);
+    context.fillStyle = 'rgba(255, 255, 255, .05)';
+    context.fillRect(x + rib * .5, 0, rib * .18, canvas.height);
+  }
   context.fillStyle = '#ffffff';
-  context.textBaseline = 'middle';
-  const titleFont = (size) => `bold ${size}px Arial, sans-serif`;
-  const subFont = (size) => `bold ${Math.round(size * .62)}px Arial, sans-serif`;
-  let size = 96;
+  context.textBaseline = 'alphabetic';
+  const titleFont = (size) => `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  const eadFont = (size) => `900 ${Math.round(size * .62)}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  const captionFont = (size) => `600 ${Math.round(size * .2)}px Arial, sans-serif`;
+  let size = 150;
   const measure = () => {
     context.font = titleFont(size);
     const a = context.measureText(title).width;
-    context.font = subFont(size);
-    return a + size * .7 + context.measureText(subtitle).width;
+    context.font = eadFont(size);
+    const b = context.measureText(subtitle).width;
+    context.font = captionFont(size);
+    const c = caption ? context.measureText(caption).width : 0;
+    return {title: a, right: Math.max(b, c), total: a + size * .5 + Math.max(b, c)};
   };
-  while (measure() > canvas.width * .86 && size > 20) size -= 2;
-  let x = (canvas.width - measure()) / 2;
-  const y = canvas.height / 2 + 4;
+  while (measure().total > canvas.width * .7 && size > 20) size -= 2;
+  const widths = measure();
+  // O texto fica um pouco à direita do centro, como no letreiro real.
+  let x = canvas.width * .54 - widths.total / 2;
+  const base = canvas.height * .66;
   context.font = titleFont(size);
-  context.fillText(title, x, y);
-  x += context.measureText(title).width + size * .3;
-  context.fillRect(x, y - size * .38, Math.max(3, size * .05), size * .76);
-  x += size * .4;
-  context.font = subFont(size);
-  context.fillText(subtitle, x, y);
+  context.fillText(title, x, base);
+  x += widths.title + size * .22;
+  // Barra vertical fina entre o nome e o EAD.
+  context.fillRect(x, base - size * .78, Math.max(3, size * .03), size * .86);
+  x += size * .26;
+  context.font = eadFont(size);
+  const eadBase = caption ? base - size * .26 : base;
+  context.fillText(subtitle, x, eadBase);
+  if (caption) {
+    context.font = captionFont(size);
+    context.fillText(caption, x + size * .02, base + size * .02);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -421,17 +441,22 @@ function eadSignTexture(title, subtitle, aspect) {
 
 // Fachada de entrada do Bloco H (fotos de 2026-12-08): parede creme clara, 5 pilastras grafite do chão ao letreiro
 // formando 4 vãos, faixas grafite entre os andares, janelas escuras quase quadradas nos andares de cima, térreo liso
-// com a porta no centro e, no topo, o letreiro azul de filete vermelho "UniEVANGÉLICA | EAD".
-function addSignFront(group, edges, {facing, title, subtitle, windows: perBay = [1, 2, 1, 1]}, height) {
+// com a porta no centro e, no topo, o letreiro azul de filete vermelho "UniEVANGÉLICA | EAD" com "Educação a Distância"
+// embaixo do EAD (foto de 2026-12-11). Acima do letreiro, uma fileira de refletores em hastes curvadas para a frente.
+function addSignFront(group, edges, {facing, title, subtitle, caption, windows: perBay = [1, 2, 1, 1]}, height) {
   const edge = outermostEdge(edges, facing);
   if (!edge) return null;
   const {length} = edge;
   const details = boxBatches(group);
-  const place = (along, y, out, w, h, d, surface) => {
+  const place = (along, y, out, w, h, d, surface, pitch = 0) => {
     const {x, z} = atEdge(edge, along, out);
-    details.add(surface, w, h, d, x, y, z, edge.yaw);
+    details.add(surface, w, h, d, x, y, z, edge.yaw, pitch);
   };
-  const cream = material('#e7e2d4');
+  const cream = material('#ebe8e0');
+  const blinds = material('#6d5c4b', {roughness: .7});
+  const steel = material('#5d6266', {roughness: .5, metalness: .4});
+  const concrete = material('#b9b4a8');
+  const doorBlue = material('#2f4fc0');
   const graphite = material('#4b4f52');
   const glass = material('#2d373c', {roughness: .2, metalness: .35});
   const frame = material('#3a3f42');
@@ -449,6 +474,13 @@ function addSignFront(group, edges, {facing, title, subtitle, windows: perBay = 
   place(door, doorTop / 2, .12, 2.4, doorTop, .14, frame);
   place(door, (doorTop - .1) / 2, .2, 2, doorTop - .1, .06, glass);
   place(door, (doorTop - .1) / 2, .25, .07, doorTop - .1, .05, frame);
+  // Faixa azul na altura do puxador e bancos de concreto dos dois lados da entrada.
+  place(door, 1.1, .25, 2, .12, .04, doorBlue);
+  for (const side of [-1, 1]) {
+    const along = door + side * 4.2;
+    place(along, .42, 1.6, 1.9, .1, .5, concrete);
+    for (const leg of [-.7, .7]) place(along + leg, .19, 1.6, .18, .38, .42, concrete);
+  }
 
   // Pilastras grafite: 5, igualmente espaçadas, do chão até o letreiro.
   const spacing = length / 4;
@@ -472,7 +504,8 @@ function addSignFront(group, edges, {facing, title, subtitle, windows: perBay = 
       for (let k = 0; k < count; k++) {
         const along = from + span * (k + 1) / (count + 1);
         place(along, y, .08, w + .14, 1.95, .1, frame);
-        place(along, y, .12, w, 1.8, .06, glass);
+        // No último andar as janelas têm persianas marrons fechadas; no do meio, vidro escuro.
+        place(along, y, .12, w, 1.8, .06, level === levels - 1 ? blinds : glass);
         for (const dx of [-w / 4, 0, w / 4]) place(along + dx, y, .16, .035, 1.8, .03, frame);
         place(along, y - 1, .12, w + .2, .07, .18, cream);
       }
@@ -482,9 +515,9 @@ function addSignFront(group, edges, {facing, title, subtitle, windows: perBay = 
   // Letreiro azul com filete vermelho em volta, da largura da fachada.
   const signHeight = signTop - signBottom;
   const width = length + .2;
-  const map = eadSignTexture(title, subtitle, width / signHeight);
-  const blue = new THREE.MeshStandardMaterial({color: '#2546c4', roughness: .6});
-  const face = map ? new THREE.MeshStandardMaterial({map, roughness: .55}) : blue;
+  const map = eadSignTexture(title, subtitle, caption, width / signHeight);
+  const blue = new THREE.MeshStandardMaterial({color: '#3049c4', roughness: .6});
+  const face = map ? new THREE.MeshStandardMaterial({map, roughness: .55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .35}) : blue;
   const sign = new THREE.Mesh(new THREE.BoxGeometry(width, signHeight, .3), [blue, blue, blue, blue, face, blue]);
   const at = atEdge(edge, length / 2, .45);
   sign.position.set(at.x, (signBottom + signTop) / 2, at.z);
@@ -493,9 +526,22 @@ function addSignFront(group, edges, {facing, title, subtitle, windows: perBay = 
   group.add(sign);
   const trim = .18;
   place(length / 2, signTop + trim / 2, .45, width + trim * 2, trim, .4, red);
-  place(length / 2, signBottom - trim / 2, .45, width + trim * 2, trim, .4, red);
+  // O filete vermelho fica no topo e nas laterais; embaixo o letreiro encosta na faixa grafite.
+  place(length / 2, signBottom - .1, .2, length, .2, .3, graphite);
   place(-.1 - trim / 2, (signBottom + signTop) / 2, .45, trim, signHeight, .4, red);
   place(length + .1 + trim / 2, (signBottom + signTop) / 2, .45, trim, signHeight, .4, red);
+
+  // Refletores: hastes finas presas atrás do letreiro, subindo e curvando para a frente, com a luminária na ponta.
+  const lamps = Math.max(4, Math.round(length / 2));
+  const pole = 2.3;
+  const lean = .55;
+  for (let k = 0; k < lamps; k++) {
+    const along = (k + .5) * length / lamps;
+    const rise = pole * Math.cos(lean);
+    const reach = pole * Math.sin(lean);
+    place(along, signTop + .1 + rise / 2, .25 + reach / 2, .06, pole, .06, steel, lean);
+    place(along, signTop + .1 + rise + .05, .25 + reach + .12, .22, .12, .34, steel, 1.1);
+  }
   details.flush();
   return {edge, entrance: {position: atEdge(edge, door, .9), outward: edge.outward}};
 }
