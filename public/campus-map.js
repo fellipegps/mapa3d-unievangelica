@@ -148,8 +148,9 @@ function configureCanvas3D({element, buildings, context, markers, onBearing, onS
   const pitch = initialPitch * Math.PI / 180;
   const groundScale = Math.cos(pitch);
   const heightScale = Math.sin(pitch);
-  const metersPerLongitudeDegree = 111319.49 * latitudeScale;
-  const ground = context.features.filter(({properties}) => !properties.heightMeters);
+  // O relevo (platôs e rampas) e as obras que o acompanham (escadaria, passarela, mureta) só existem na maquete 3D.
+  const only3d = new Set(['plateau', 'stairway', 'covered-walk', 'retaining-wall', 'vault-walk', 'ramp', 'fence']);
+  const ground = context.features.filter(({properties}) => !properties.heightMeters && !only3d.has(properties.kind));
   const volumes = [...context.features.filter(({properties}) => properties.heightMeters), ...buildings.features];
   const hitAreas = [];
 
@@ -236,7 +237,7 @@ function configureCanvas3D({element, buildings, context, markers, onBearing, onS
         drawing.fill(path);
       } else {
         drawing.strokeStyle = colors[kind];
-        drawing.lineWidth = ({avenue: 24, road: 9, walk: 4, track: 12, 'parking-line': .8})[kind] * 2 ** (zoom - 18);
+        drawing.lineWidth = ({avenue: 24, road: 9, walk: 4, track: 12, brick: 10, 'brick-walk': 5, paver: 8, 'parking-line': .8})[kind] * 2 ** (zoom - 18);
         drawing.lineCap = 'round';
         drawing.lineJoin = 'round';
         drawing.stroke(path);

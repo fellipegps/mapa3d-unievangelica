@@ -161,7 +161,7 @@
       "id": "biblioteca",
       "name": "Biblioteca Central",
       "shortName": "Bib",
-      "kind": "Térreo dos blocos B1 e B2",
+      "kind": "Térreo do B1 e 2º andar do B2",
       "laboratories": [],
       "sector": "leste",
       "icon": "book",
@@ -180,7 +180,7 @@
           -16.2955538
         ],
         "status": "demo",
-        "description": "A Biblioteca ocupa o térreo dos blocos B1 e B2, ligados no térreo. O memorial do campus registra rampas, escadas e piso tátil entre a Biblioteca e os demais blocos. O ponto no mapa ilustra a aproximação pelo calçamento da fachada sul.",
+        "description": "A Biblioteca fica no térreo do B1, que está um andar acima da rua, e continua no 2º andar do B2. Pela frente sul ela é acessada no nível do platô; pelo lado da avenida, a escada metálica da lateral leste do B2 sobe direto para o andar dela. O memorial do campus registra rampas, escadas e piso tátil entre a Biblioteca e os demais blocos. O ponto no mapa ilustra a aproximação pelo calçamento da fachada sul.",
         "sources": [
           "libraryAccess"
         ],
@@ -199,7 +199,7 @@
       "id": "bloco-b2",
       "name": "Bloco B2",
       "shortName": "B2",
-      "kind": "Enfermagem · Biblioteca no térreo",
+      "kind": "Enfermagem · Biblioteca no 2º andar",
       "laboratories": [
         "Laboratório 11 · Piso 4 · Sala B2 410/411"
       ],
@@ -210,14 +210,17 @@
         -16.2951849
       ],
       "approachCoordinates": [
-        -48.944277,
-        -16.2951324
+        -48.9436899,
+        -16.2952289
       ],
       "placementStatus": "approximate",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9436899,
+          -16.2952289
+        ],
+        "status": "confirmed",
+        "description": "A entrada fica na lateral leste do B2, voltada para a avenida ao lado da Clínica Odontológica: uma escada metálica preta, à esquerda da Clínica, sobe da calçada direto para a porta do 2º andar, onde fica a Biblioteca. Do lado da rua o B2 tem cinco andares, um a mais que o B1, por causa do desnível do terreno.",
         "sources": [],
         "photo": null
       },
@@ -413,14 +416,17 @@
         -16.2938958
       ],
       "approachCoordinates": [
-        -48.9439565,
-        -16.2939739
+        -48.9433605,
+        -16.2939503
       ],
       "placementStatus": "cross-referenced",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9433807,
+          -16.2939462
+        ],
+        "status": "confirmed",
+        "description": "A entrada fica na fachada leste do Bloco F, voltada para o estacionamento, ao lado do Bloco E: uma passagem sob a cobertura curva em arco, entre a torre revestida de placas e um volume revestido igual, com um trecho de vidro espelhado acima.",
         "sources": [],
         "photo": null
       },

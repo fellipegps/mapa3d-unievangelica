@@ -15,7 +15,7 @@ const line = (id, kind, color, widths) => ({
 export const colors = {
   background: '#e7e7da', campus: '#ebeadc', green: '#ccd7b5', court: '#a7bb9e',
   parking: '#d5d9cb', paving: '#eee9d8', avenue: '#b1b8ae', road: '#c2c7bb',
-  walk: '#f9f4e6', track: '#ac795e', 'parking-line': '#e9ecdf', context: '#d3ccb8', bridge: '#c9cbb1',
+  walk: '#f9f4e6', track: '#ac795e', brick: '#c98a72', 'brick-walk': '#c98a72', paver: '#d8ccb6', 'parking-line': '#e9ecdf', context: '#d3ccb8', bridge: '#c9cbb1',
   destination: '#88a182', selected: '#486d50',
   tree: ['#889d76', '#9aaf85', '#a9b792'],
 };
@@ -41,6 +41,9 @@ export function mapStyle(buildings, context) {
       line('road', 'road', colors.road, [2.6, 21]),
       line('walk', 'walk', colors.walk, [1.1, 9]),
       line('track', 'track', colors.track, [2, 17]),
+      line('brick', 'brick', colors.brick, [1.9, 15]),
+      line('brick-walk', 'brick-walk', colors['brick-walk'], [1, 8]),
+      line('paver', 'paver', colors.paver, [1.6, 13]),
       line('parking-line', 'parking-line', colors['parking-line'], [.2, 1.8]),
       {
         id: 'trees', type: 'fill-extrusion', source: 'context', filter: hasKind('tree'),

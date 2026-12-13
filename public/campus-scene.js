@@ -24,7 +24,7 @@ function createRenderer() {
 
 export function createDetailedCampus({element, buildings, context, destinations, markers, onSelect, onBearing}) {
   const renderer = createRenderer();
-  const {scene, models, pickMeshes, blockers, accessRing} = createCampusModel({buildings, context, destinations});
+  const {scene, models, pickMeshes, blockers, accessRing, heightAt} = createCampusModel({buildings, context, destinations});
   const extent = new THREE.Box3();
   for (const mesh of pickMeshes) extent.expandByObject(mesh);
   const overviewTarget = extent.getCenter(new THREE.Vector3()).setY(3);
@@ -88,7 +88,9 @@ export function createDetailedCampus({element, buildings, context, destinations,
     const bounds = new THREE.Box3().setFromObject(model.body);
     const size = bounds.getSize(new THREE.Vector3());
     if (lowView && model.entrance) {
-      const start = model.entrance.position.clone().setY(2.8);
+      // A altura da entrada é a do chão dela (as do platô ficam um andar acima da rua).
+      const floor = model.entrance.position.y;
+      const start = model.entrance.position.clone().setY(floor + 2.8);
       const desired = THREE.MathUtils.clamp(Math.max(size.x, size.z) * .83, 24, 44);
       let chosen = null;
       for (const angle of [.27, -.27, .53, -.53, .80, -.80, 1.04, -1.04, 0]) {
@@ -99,7 +101,7 @@ export function createDetailedCampus({element, buildings, context, destinations,
         if (!chosen || distance > chosen.distance) chosen = {heading, distance};
         if (distance === desired) break;
       }
-      return {target: start.clone().setY(2.3), position: start.clone().addScaledVector(chosen.heading, Math.max(12, chosen.distance))};
+      return {target: start.clone().setY(floor + 2.3), position: start.clone().addScaledVector(chosen.heading, Math.max(12, chosen.distance))};
     }
     const distance = (lowView ? Math.max(size.x, size.z) * .88 : Math.max(size.x, size.z) * 1.24)
       * Math.max(1, .82 / camera.aspect);
@@ -128,7 +130,8 @@ export function createDetailedCampus({element, buildings, context, destinations,
 
   function placeMarkers() {
     positionMarkers(markers, (coordinates, elevation) => {
-      const point = campusPosition(coordinates, elevation).project(camera);
+      // Marcadores rentes ao chão (entrada, localização) sobem junto com o platô do A e do B1.
+      const point = campusPosition(coordinates, elevation || heightAt(campusPosition(coordinates))).project(camera);
       if (point.z > 1 || point.z < -1) return null;
       return {x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2};
     }, width, height);
@@ -218,7 +221,7 @@ export function createDetailedCampus({element, buildings, context, destinations,
       active = destination;
       const model = active && models.get(active.id);
       accessRing.visible = Boolean(model?.access);
-      if (accessRing.visible) accessRing.position.copy(model.access).setY(.16);
+      if (accessRing.visible) accessRing.position.copy(model.access).setY(model.access.y + .16);
       if (model) {
         model.outline.visible = true;
         moveTo(facade(active, low));
