@@ -518,7 +518,7 @@ function outermostEdge(edges, facing) {
 // Fachada do Bloco E voltada para o D (foto do usuário): parede bege com frisos finos a cada meio andar, janelas
 // estreitas em pares dos dois lados, e no centro uma pele de vidro espelhado em 3 faixas altas entre 4 pilastras
 // marrom-rosadas com frisos claros, que sobem acima da platibanda. A entrada do bloco fica nessa face, no térreo do
-// vão de vidro do meio (pedido de 2026-12-14): porta de vidro escuro com moldura grafite e um degrau de concreto.
+// vão de vidro do meio (pedido de 2026-12-14), só como ponto de entrada, sem porta desenhada.
 function addGlassFront(group, edges, {facing}, height) {
   const edge = outermostEdge(edges, facing);
   if (!edge) return null;
@@ -604,14 +604,8 @@ function addGlassFront(group, edges, {facing}, height) {
       }
     }
   }
-  // Porta de entrada no térreo do vão de vidro do meio.
+  // A entrada (só o ponto do mapa e da câmera, sem porta desenhada) fica no térreo do vão de vidro do meio.
   const middle = length / 2;
-  const frame = material('#2b3133', {metalness: .3, roughness: .5});
-  place(middle, 1.35, .26, 2.9, 2.7, .08, frame);
-  place(middle, 1.3, .31, 2.6, 2.5, .06, dark);
-  place(middle, 1.3, .35, .08, 2.5, .04, frame);
-  for (const offset of [-.25, .25]) place(middle + offset, 1.15, .38, .05, .5, .05, sill);
-  place(middle, .08, .9, 4, .16, 1.4, material('#bdb6a6'));
   details.flush();
   return {edge, entrance: {position: atEdge(edge, middle, 1.8), outward: edge.outward}};
 }
