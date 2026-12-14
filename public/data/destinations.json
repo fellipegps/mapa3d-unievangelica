@@ -525,14 +525,17 @@
         -16.2926258
       ],
       "approachCoordinates": [
-        -48.9437917,
-        -16.2924757
+        -48.9432812,
+        -16.2926592
       ],
       "placementStatus": "approximate",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9432812,
+          -16.2926592
+        ],
+        "status": "demo",
+        "description": "A entrada fica no centro da fachada leste do Bloco I, voltada para o estacionamento, com a mesma porta e as mesmas janelas da entrada do Bloco H, sem o letreiro. A posição é aproximada.",
         "sources": [],
         "photo": null
       },

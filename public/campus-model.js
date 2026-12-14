@@ -679,6 +679,8 @@ function eadSignTexture(title, subtitle, caption, aspect) {
 // formando 4 vãos, faixas grafite entre os andares, janelas escuras quase quadradas nos andares de cima, térreo liso
 // com a porta no centro e, no topo, o letreiro azul de filete vermelho "UniEVANGÉLICA | EAD" com "Educação a Distância"
 // embaixo do EAD (foto de 2026-12-11). Acima do letreiro, uma fileira de refletores em hastes curvadas para a frente.
+// Sem `title` (Bloco I, pedido de 2026-12-14) a fachada é a mesma, mas sem letreiro nem refletores: a parede e as
+// pilastras sobem até o topo, com a platibanda e o arremate marrom dos outros blocos.
 function addSignFront(group, edges, {facing, title, subtitle, caption, windows: perBay = [1, 2, 1, 1]}, height) {
   const edge = outermostEdge(edges, facing);
   if (!edge) return null;
@@ -703,8 +705,9 @@ function addSignFront(group, edges, {facing, title, subtitle, caption, windows: 
   // O letreiro fica justo com o topo do prédio: o filete vermelho de cima termina na altura do arremate marrom da
   // platibanda (0,9 m de platibanda + 0,1 m de arremate acima da parede).
   const trim = .3;
+  const plain = !title;
   const signTop = height + 1 - trim;
-  const signBottom = signTop - 2.2;
+  const signBottom = plain ? height : signTop - 2.2;
   const levels = Math.max(1, Math.round((height - .85) / FLOOR_HEIGHT));
   // Pele creme da face, do chão até o letreiro.
   place(length / 2, signBottom / 2, .03, length, signBottom, .1, cream);
@@ -752,6 +755,18 @@ function addSignFront(group, edges, {facing, title, subtitle, caption, windows: 
       }
     }
   });
+
+  if (plain) {
+    // Platibanda creme com arremate marrom, como no resto do bloco.
+    place(length / 2, height + .45, .03, length, .9, .38, cream);
+    place(length / 2, height + .95, .03, length + .1, .14, .46, material('#6e5250'));
+    for (let i = 0; i <= 4; i++) {
+      const along = Math.min(length - .3, Math.max(.3, i * spacing));
+      place(along, height + .45, .25, .6, .9, .5, graphite);
+    }
+    details.flush();
+    return {edge, entrance: {position: atEdge(edge, door, .9), outward: edge.outward}};
+  }
 
   // Letreiro azul com filete vermelho em volta, da largura da fachada.
   const signHeight = signTop - signBottom;
