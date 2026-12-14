@@ -97,17 +97,17 @@
         -16.2949011
       ],
       "approachCoordinates": [
-        -48.9448441,
-        -16.2952265
+        -48.9447942,
+        -16.2950116
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": [
-          -48.9448441,
-          -16.2952265
+          -48.9447942,
+          -16.2950116
         ],
         "status": "demo",
-        "description": "Use a Secretaria Geral e o UniCUIDAR como referências no Bloco A. O bloco tem 4 entradas, uma em cada face: no meio das duas faces menores e na ponta sul das duas maiores. O ponto marca a da face oeste, junto à Av. Universitária.",
+        "description": "Use a Secretaria Geral e o UniCUIDAR como referências no Bloco A. O bloco tem 4 entradas, uma em cada face: no meio das duas faces menores, na face oeste no 4º vão a partir da ponta sul e na ponta sul da face leste. O ponto marca a da face oeste, junto à Av. Universitária.",
         "sources": [
           "campusImage",
           "blockA"

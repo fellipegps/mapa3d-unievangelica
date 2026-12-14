@@ -1519,14 +1519,16 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   // Vidro espelhado azulado das faixas de janela da frente da Biblioteca (fotos da fachada sul do B1).
   const mirror = material('#93abbb', {roughness: .1, metalness: .4});
   // `doors` (Bloco A, pedido de 2026-12-14): várias entradas, uma por face. Cada uma é {facing}, no meio da face, ou
-  // {facing, end}, no centro do vão de janela da ponta da face voltada para `end`. A primeira é a entrada do mapa.
-  const entrances = doors ? doors.map(({facing, end}) => {
+  // {facing, end, bay}, no centro do vão de janela número `bay` (0 = o da ponta) contado a partir da ponta da face
+  // voltada para `end`. A primeira é a entrada do mapa.
+  const entrances = doors ? doors.map(({facing, end, bay: index = 0}) => {
     const edge = outermostEdge(edges, facing);
     if (!edge) return null;
     if (!end) return {edge, along: edge.length / 2};
     const bay = edge.length / Math.max(1, Math.round(edge.length / BAND_BAY));
     const startFirst = edge.start.dot(facings[end]) > atEdge(edge, edge.length).dot(facings[end]);
-    return {edge, along: startFirst ? bay / 2 : edge.length - bay / 2};
+    const fromEnd = bay * (index + .5);
+    return {edge, along: startFirst ? fromEnd : edge.length - fromEnd};
   }).filter(Boolean) : [accessEdge(edges, access)].filter(Boolean);
   const entrance = entrances[0];
   const doorOn = (edge) => entrances.find((candidate) => candidate.edge === edge);
