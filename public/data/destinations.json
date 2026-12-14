@@ -97,17 +97,17 @@
         -16.2949011
       ],
       "approachCoordinates": [
-        -48.9446974,
-        -16.2945378
+        -48.9448441,
+        -16.2952265
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": [
-          -48.9446974,
-          -16.2945378
+          -48.9448441,
+          -16.2952265
         ],
         "status": "demo",
-        "description": "Use a Secretaria Geral e o UniCUIDAR como referências no Bloco A. O ponto ilustra o lado do estacionamento junto à Av. Universitária, onde o mapa institucional mostra a ligação coberta.",
+        "description": "Use a Secretaria Geral e o UniCUIDAR como referências no Bloco A. O bloco tem 4 entradas, uma em cada face: no meio das duas faces menores e na ponta sul das duas maiores. O ponto marca a da face oeste, junto à Av. Universitária.",
         "sources": [
           "campusImage",
           "blockA"

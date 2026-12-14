@@ -1512,7 +1512,7 @@ function freeSpans(length, blocked) {
   return spans;
 }
 
-function buildArchitecture(group, {points, edges, profile, height, base = 0, levels: dataLevels, access, roofDetails, band, plainCorners, covered, grounded}) {
+function buildArchitecture(group, {points, edges, profile, height, base = 0, levels: dataLevels, access, doors, roofDetails, band, plainCorners, covered, grounded}) {
   const details = boxBatches(group);
   const frames = material('#293c39');
   const glass = material('#547878', {roughness: .25, metalness: .17});
@@ -1524,7 +1524,18 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   const metal = material('#a9b1a7');
   // Vidro espelhado azulado das faixas de janela da frente da Biblioteca (fotos da fachada sul do B1).
   const mirror = material('#93abbb', {roughness: .1, metalness: .4});
-  const entrance = accessEdge(edges, access);
+  // `doors` (Bloco A, pedido de 2026-12-14): várias entradas, uma por face. Cada uma é {facing}, no meio da face, ou
+  // {facing, end}, no centro do vão de janela da ponta da face voltada para `end`. A primeira é a entrada do mapa.
+  const entrances = doors ? doors.map(({facing, end}) => {
+    const edge = outermostEdge(edges, facing);
+    if (!edge) return null;
+    if (!end) return {edge, along: edge.length / 2};
+    const bay = edge.length / Math.max(1, Math.round(edge.length / BAND_BAY));
+    const startFirst = edge.start.dot(facings[end]) > atEdge(edge, edge.length).dot(facings[end]);
+    return {edge, along: startFirst ? bay / 2 : edge.length - bay / 2};
+  }).filter(Boolean) : [accessEdge(edges, access)].filter(Boolean);
+  const entrance = entrances[0];
+  const doorOn = (edge) => entrances.find((candidate) => candidate.edge === edge);
   const hall = profile.windows === 'hall';
   const levels = dataLevels ?? profile.levels ?? THREE.MathUtils.clamp(Math.round(height / 3.7), 1, 5);
   const floorHeight = dataLevels ? FLOOR_HEIGHT : (height - .85) / levels;
@@ -1565,7 +1576,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     // Padrão dos blocos (pedido de 2026-12-08): as mesmas faixas de vidro espelhado da frente da Biblioteca, uma por
     // vão entre pilastras, no lugar das janelas recortadas antigas. As quinas continuam com a pilastra de cima.
     if (profile.letters && !hall) {
-      addBandWindows(edge, entrance?.edge === edge ? entrance.along : undefined, false);
+      addBandWindows(edge, doorOn(edge)?.along, false);
       continue;
     }
 
@@ -1580,7 +1591,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
       }
       for (let bay = 0; bay < bays; bay++) {
         const along = (bay + .5) * spacing;
-        if (!level && ground && entrance?.edge === edge && Math.abs(along - entrance.along) < 2.8 + span / 2) continue;
+        if (!level && ground && doorOn(edge) && Math.abs(along - doorOn(edge).along) < 2.8 + span / 2) continue;
         if (covered?.(atEdge(edge, along, 1.2), y + base)) continue;
         const opening = floorHeight * (hall ? .16 : profile.windows === 'vertical' ? .69 : .53);
         const shade = (side * 3 + level * 7 + bay) % 13;
@@ -1624,8 +1635,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     }
   }
 
-  if (entrance && ground) {
-    const {edge, along} = entrance;
+  for (const {edge, along} of ground ? entrances : []) {
     place(edge, along, 1.62, .14, 4.7, 3.24, .52, frames);
     place(edge, along, 1.57, .48, 4.25, 2.98, .18, darkGlass);
     place(edge, along, 1.57, .62, .16, 2.98, .12, metal);
@@ -2442,7 +2452,7 @@ export function createCampusModel({buildings, context, destinations}) {
     let entrance = gym ? gym.entrance : twinHall ? hallEntrance : buildArchitecture(group, {
       points, edges: edges.filter((edge) => edge !== blankEdge && !clinicSet?.has(edge)), profile, height: wallHeight - (stacked ? base : 0), base: stacked ? base : 0,
       levels: properties.levels, access: frontEntrances || libraryFront || clinicFront || glassFront || stairFront || signFront || outerStair || properties.archEntrance ? null : approach,
-      roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1 && properties.roofDetails !== false, band, plainCorners, covered: touching,
+      doors: properties.doors, roofDetails: Boolean(destination) && !isSubdivision && properties.levels !== 1 && properties.roofDetails !== false, band, plainCorners, covered: touching,
       grounded: properties.onTerrain,
     });
     if (frontEntrances) entrance = addFrontEntrances(group, edges, frontEntrances) ?? entrance;
