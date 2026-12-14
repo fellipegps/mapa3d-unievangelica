@@ -455,14 +455,17 @@
         -16.2926946
       ],
       "approachCoordinates": [
-        -48.9441345,
-        -16.2927957
+        -48.9440412,
+        -16.2929697
       ],
       "placementStatus": "approximate",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O Bloco J está representado em frente à área do Bloco H. A posição é aproximada e precisa de conferência no campus.",
+        "coordinates": [
+          -48.9440412,
+          -16.2929697
+        ],
+        "status": "demo",
+        "description": "A entrada fica no meio da face sul do Bloco J, com a mesma porta de vidro da entrada dos Blocos H e I. A posição é aproximada.",
         "sources": [],
         "photo": null
       },
