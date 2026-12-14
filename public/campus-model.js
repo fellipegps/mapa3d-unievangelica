@@ -795,9 +795,9 @@ function addSignFront(group, edges, {facing, title, subtitle, caption, windows: 
   return {edge, entrance: {position: atEdge(edge, door, .9), outward: edge.outward}};
 }
 
-// Face de entrada do Bloco J (foto de 2026-12-14): a maior parte da face é um painel liso (na foto, com uma pintura,
-// que não é reproduzida) entre pilastras marrons; na ponta voltada para `end` ficam dois vãos estreitos, e no
-// primeiro, junto ao painel, a porta de vidro dos Blocos H e I com uma coluna de janelas, uma por andar, acima dela.
+// Face de entrada do Bloco J (foto de 2026-12-14): painéis lisos (na foto, com uma pintura, que não é reproduzida)
+// entre pilastras marrons e, no meio da face (pedido de 2026-12-14), um vão estreito com a porta de vidro dos Blocos
+// H e I, sem bancos, e uma coluna de janelas, uma por andar, acima dela.
 function addColumnFront(group, edges, {facing, end = 'east'}, height) {
   const edge = outermostEdge(edges, facing);
   if (!edge) return null;
@@ -814,11 +814,9 @@ function addColumnFront(group, edges, {facing, end = 'east'}, height) {
   const plinth = material(blockColors.base);
   const frame = material('#3a3f42');
   const glass = material('#2d373c', {roughness: .2, metalness: .35});
-  const concrete = material('#b9b4a8');
   const levels = Math.max(1, Math.round((height - .85) / FLOOR_HEIGHT));
-  const panel = length * .58;
-  const bay = (length - panel) / 2;
-  const door = panel + bay / 2;
+  const bay = 4.3;
+  const door = length / 2;
   const doorTop = 2.6;
 
   place(length / 2, height / 2, .03, length, height, .1, cream);
@@ -826,20 +824,15 @@ function addColumnFront(group, edges, {facing, end = 'east'}, height) {
   // Platibanda com arremate marrom, como nos outros blocos.
   place(length / 2, height + .45, .03, length, .9, .38, cream);
   place(length / 2, height + .95, .03, length + .1, .14, .46, accent);
-  // Pilastras: nas duas quinas, entre o painel e os vãos estreitos e entre os dois vãos.
-  for (const along of [.3, panel, panel + bay, length - .3]) {
+  // Pilastras: nas duas quinas e dos dois lados do vão da entrada.
+  for (const along of [.3, door - bay / 2, door + bay / 2, length - .3]) {
     place(along, (height + .9) / 2, .25, .62, height + .9, .5, accent);
   }
-  // Porta de vidro igual à dos Blocos H e I, com bancos dos lados.
+  // Porta de vidro igual à dos Blocos H e I.
   place(door, doorTop / 2, .3, 2.4, doorTop, .14, frame);
   place(door, (doorTop - .1) / 2, .38, 2, doorTop - .1, .06, glass);
   place(door, (doorTop - .1) / 2, .43, .07, doorTop - .1, .05, frame);
   place(door, 1.1, .43, 2, .12, .04, material('#2f4fc0'));
-  for (const side of [-1, 1]) {
-    const along = door + side * 3.2;
-    place(along, .42, 1.6, 1.9, .1, .5, concrete);
-    for (const leg of [-.7, .7]) place(along + leg, .19, 1.6, .18, .38, .42, concrete);
-  }
   // Coluna de janelas acima da porta, uma por andar.
   for (let level = 1; level < levels; level++) {
     const y = level * FLOOR_HEIGHT + 1.85;
