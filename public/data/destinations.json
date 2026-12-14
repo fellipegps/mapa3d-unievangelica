@@ -386,14 +386,17 @@
         -16.2943127
       ],
       "approachCoordinates": [
-        -48.9439913,
-        -16.2944573
+        -48.9435422,
+        -16.2943599
       ],
       "placementStatus": "cross-referenced",
       "entry": {
-        "coordinates": null,
-        "status": "unknown",
-        "description": "O contorno indica a área do destino. A porta de acesso ainda não foi identificada nas fontes consultadas.",
+        "coordinates": [
+          -48.9435422,
+          -16.2943599
+        ],
+        "status": "demo",
+        "description": "A entrada fica na fachada leste, voltada para o Bloco D, no térreo da pele de vidro central entre as pilastras marrons. A posição é aproximada.",
         "sources": [],
         "photo": null
       },
