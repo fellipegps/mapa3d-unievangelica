@@ -1521,14 +1521,16 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   // `doors` (Bloco A, pedido de 2026-12-14): várias entradas, uma por face. Cada uma é {facing}, no meio da face, ou
   // {facing, end, bay}, no centro do vão de janela número `bay` (0 = o da ponta) contado a partir da ponta da face
   // voltada para `end`. A primeira é a entrada do mapa.
-  const entrances = doors ? doors.map(({facing, end, bay: index = 0}) => {
+  // `style: "glass"` troca a marquise pela porta de vidro da entrada dos Blocos H e I (moldura grafite, faixa azul,
+  // bancos de concreto dos lados).
+  const entrances = doors ? doors.map(({facing, end, bay: index = 0, style}) => {
     const edge = outermostEdge(edges, facing);
     if (!edge) return null;
-    if (!end) return {edge, along: edge.length / 2};
+    if (!end) return {edge, along: edge.length / 2, style};
     const bay = edge.length / Math.max(1, Math.round(edge.length / BAND_BAY));
     const startFirst = edge.start.dot(facings[end]) > atEdge(edge, edge.length).dot(facings[end]);
     const fromEnd = bay * (index + .5);
-    return {edge, along: startFirst ? fromEnd : edge.length - fromEnd};
+    return {edge, along: startFirst ? fromEnd : edge.length - fromEnd, style};
   }).filter(Boolean) : [accessEdge(edges, access)].filter(Boolean);
   const entrance = entrances[0];
   const doorOn = (edge) => entrances.find((candidate) => candidate.edge === edge);
@@ -1572,7 +1574,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     // Padrão dos blocos (pedido de 2026-12-08): as mesmas faixas de vidro espelhado da frente da Biblioteca, uma por
     // vão entre pilastras, no lugar das janelas recortadas antigas. As quinas continuam com a pilastra de cima.
     if (profile.letters && !hall) {
-      addBandWindows(edge, doorOn(edge)?.along, false);
+      addBandWindows(edge, doorOn(edge)?.along, false, doorOn(edge)?.style);
       continue;
     }
 
@@ -1604,7 +1606,9 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
 
   // Fachada da frente da Biblioteca/B1: em cada vão entre pilastras marrons, uma faixa larga de vidro espelhado
   // com montantes finos, e parede bege lisa entre um andar e outro.
-  function addBandWindows(edge, door, corners = true) {
+  function addBandWindows(edge, door, corners = true, doorStyle) {
+    // A porta de vidro (H e I) fica sob a pilastra do meio: a pilastra começa logo acima dela e o térreo em volta é liso.
+    const glassDoor = doorStyle === 'glass' && door !== undefined;
     const {length} = edge;
     const bays = Math.max(1, Math.round(length / BAND_BAY));
     const spacing = length / bays;
@@ -1613,13 +1617,17 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     for (let bay = corners ? 0 : 1; bay <= (corners ? bays : bays - 1); bay++) {
       // Pilastra escondida dentro de um volume encostado só apareceria como mancha no telhado dele.
       if (covered?.(atEdge(edge, bay * spacing, 1.2), height + base - .3)) continue;
+      if (glassDoor && Math.abs(bay * spacing - door) < .5) {
+        place(edge, bay * spacing, (height + 2.6) / 2, .23, .62, height - 2.6, .56, accent);
+        continue;
+      }
       place(edge, bay * spacing, height / 2, .23, .62, height, .56, accent);
     }
     for (let level = 0; level < levels; level++) {
       const y = (ground ? .72 : 0) + (level + .55) * floorHeight;
       for (let bay = 0; bay < bays; bay++) {
         const along = (bay + .5) * spacing;
-        if (!level && ground && door !== undefined && Math.abs(along - door) < spacing / 2) continue;
+        if (!level && ground && door !== undefined && Math.abs(along - door) < spacing / 2 + (glassDoor ? .05 : 0)) continue;
         // Sem janela onde a faixa encosta em outro prédio.
         if (covered && [-.5, 0, .5].some((f) => covered(atEdge(edge, along + f * (span - .6), 1.2), y + base))) continue;
         place(edge, along, y, .1, span + .12, opening + .12, .26, frames);
@@ -1631,7 +1639,24 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     }
   }
 
-  for (const {edge, along} of ground ? entrances : []) {
+  for (const {edge, along, style} of ground ? entrances : []) {
+    if (style === 'glass') {
+      // Mesma porta da entrada do Bloco H (addSignFront), um pouco para fora por causa do embasamento.
+      const doorFrame = material('#3a3f42');
+      const doorGlass = material('#2d373c', {roughness: .2, metalness: .35});
+      const concrete = material('#b9b4a8');
+      const doorTop = 2.6;
+      place(edge, along, doorTop / 2, .3, 2.4, doorTop, .14, doorFrame);
+      place(edge, along, (doorTop - .1) / 2, .38, 2, doorTop - .1, .06, doorGlass);
+      place(edge, along, (doorTop - .1) / 2, .43, .07, doorTop - .1, .05, doorFrame);
+      place(edge, along, 1.1, .43, 2, .12, .04, material('#2f4fc0'));
+      for (const side of [-1, 1]) {
+        const at = along + side * 3.2;
+        place(edge, at, .42, 1.6, 1.9, .1, .5, concrete);
+        for (const leg of [-.7, .7]) place(edge, at + leg, .19, 1.6, .18, .38, .42, concrete);
+      }
+      continue;
+    }
     place(edge, along, 1.62, .14, 4.7, 3.24, .52, frames);
     place(edge, along, 1.57, .48, 4.25, 2.98, .18, darkGlass);
     place(edge, along, 1.57, .62, .16, 2.98, .12, metal);
