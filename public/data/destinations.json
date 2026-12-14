@@ -552,17 +552,17 @@
         -16.2935216
       ],
       "approachCoordinates": [
-        -48.9447369,
-        -16.2940997
+        -48.9450719,
+        -16.2941424
       ],
       "placementStatus": "cross-referenced",
       "entry": {
         "coordinates": [
-          -48.9447369,
-          -16.2940997
+          -48.9450719,
+          -16.2941424
         ],
         "status": "demo",
-        "description": "O ginásio fica ao lado da Avenida Universitária, em frente ao setor da pista de atletismo. O marcador indica uma aproximação ilustrativa pelo lado sul; a porta deve ser confirmada no local.",
+        "description": "O ginásio fica ao lado da Avenida Universitária, em frente ao setor da pista de atletismo. O marcador fica na porta escura do anexo azul de entrada, na frente sul, sob o letreiro UniEVANGÉLICA; a posição é aproximada.",
         "sources": [
           "gym",
           "pdi"
