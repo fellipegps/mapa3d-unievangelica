@@ -2358,10 +2358,13 @@ function addSiteWorks(scene, context, heightAt) {
       // `single`: um lance só, sem patamar e sem corrimão no meio (escada do B1).
       const half = risers >= 8 && !properties.single ? Math.ceil(risers / 2) : risers;
       const start = (step) => (step - 1) * run + (step > half ? landing - run : 0);
-      const length = start(risers);
-      for (let step = 1; step < risers; step++) {
+      // No lance único o primeiro degrau fica rente ao platô e o último um espelho acima do chão: cada piso fica acima
+      // do talude (que deve ter o comprimento da escada), sem a grama aparecer por cima dos degraus.
+      const flush = properties.single ? 1 : 0;
+      const length = start(risers + flush);
+      for (let step = 1; step < risers + flush; step++) {
         const [from, to] = [start(step), start(step + 1)];
-        const y = high - step * rise;
+        const y = high - (step - flush) * rise;
         const middle = top.clone().addScaledVector(direction, (from + to) / 2);
         parts.add(concrete, to - from, y - low + .5, width, middle.x, (y + low - .5) / 2, middle.z, yawOf(direction));
         // Muretas laterais escalonadas: seguram o talude dos dois lados, para a grama não entrar nos degraus.
@@ -2372,7 +2375,7 @@ function addSiteWorks(scene, context, heightAt) {
         }
       }
       const marks = half < risers ? [[0, high], [start(half), high - half * rise], [start(half + 1), high - half * rise], [length, low]]
-        : [[0, high], [length, low]];
+        : [[0, high], [length, low + flush * rise]];
       const profile = marks.map(([along, y]) => top.clone().addScaledVector(direction, along).setY(y));
       const heightAlong = (along) => {
         const i = Math.max(1, marks.findIndex(([mark]) => mark >= along - 1e-6));
