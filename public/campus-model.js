@@ -846,6 +846,74 @@ function addColumnFront(group, edges, {facing, end = 'east'}, height) {
   return {edge, entrance: {position: new THREE.Vector3(x, 0, z), outward: edge.outward}};
 }
 
+// Face leste do B1 e da Biblioteca abaixo dele, do lado do B2 (foto de 2026-12-15): parede bege lisa entre pilastras
+// marrons finas, em 5 vãos contados a partir da ponta `from`. Os dois primeiros formam um volume um pouco saliente,
+// na altura da platibanda (sem passar do bloco, pedido de 2026-12-15); o terceiro, estreito, tem uma coluna de janelas baixas e largas, uma por andar; os dois
+// últimos são lisos, e no térreo do quarto (só no volume de baixo, `door`) fica uma porta de serviço cinza.
+const SLIT_BAYS = [.25, .25, .12, .2, .18];
+function addSlitFront(group, edges, {facing, from = 'south', door = false, walk, top: raised = false}, bottom, height) {
+  const edge = outermostEdge(edges, facing);
+  if (!edge) return null;
+  const {length} = edge;
+  const details = boxBatches(group);
+  const startFirst = edge.start.dot(facings[from]) > atEdge(edge, length).dot(facings[from]);
+  const place = (along, y, out, w, h, d, surface) => {
+    const {x, z} = atEdge(edge, startFirst ? along : length - along, out);
+    details.add(surface, w, h, d, x, y, z, edge.yaw);
+  };
+  const cream = material(blockColors.wall);
+  const accent = material(blockColors.accent);
+  const frame = material('#3a3f42');
+  const glass = material('#2d373c', {roughness: .2, metalness: .35});
+  const wall = height - bottom;
+  const levels = Math.max(1, Math.round(wall / FLOOR_HEIGHT));
+  const marks = SLIT_BAYS.reduce((list, fraction) => [...list, list.at(-1) + fraction * length], [0]);
+  const bay = (index) => [marks[index], marks[index + 1]];
+
+  place(length / 2, bottom + wall / 2, .03, length, wall, .1, cream);
+  // Volume saliente dos dois primeiros vãos; no volume de cima ele vai até a platibanda.
+  const [boxFrom, boxTo] = [marks[0], marks[2]];
+  const boxTop = raised ? height + .9 : height;
+  place((boxFrom + boxTo) / 2, (bottom + boxTop) / 2, .25, boxTo - boxFrom, boxTop - bottom, .5, cream);
+  if (raised) {
+    place((boxFrom + boxTo) / 2, height + .95, .25, boxTo - boxFrom + .1, .14, .56, accent);
+    // Resto da face: platibanda com arremate marrom.
+    place((boxTo + length) / 2, height + .45, .03, length - boxTo, .9, .38, cream);
+    place((boxTo + length) / 2, height + .95, .03, length - boxTo + .1, .14, .46, accent);
+  }
+  const pilasterTop = raised ? height + .9 : height;
+  for (const [index, along] of marks.entries()) {
+    const at = Math.min(length - .2, Math.max(.2, along));
+    const onBox = index <= 2;
+    const top = onBox && raised ? boxTop : pilasterTop;
+    place(at, (bottom + top) / 2, onBox ? .55 : .25, .4, top - bottom, .5, accent);
+  }
+  // Coluna de janelas baixas e largas no vão estreito.
+  const [slitFrom, slitTo] = bay(2);
+  const slitWidth = (slitTo - slitFrom) * .78;
+  for (let level = 0; level < levels; level++) {
+    const y = bottom + level * FLOOR_HEIGHT + 2.1;
+    place((slitFrom + slitTo) / 2, y, .08, slitWidth + .14, .8, .1, frame);
+    place((slitFrom + slitTo) / 2, y, .12, slitWidth, .66, .06, glass);
+  }
+  let entrance = null;
+  if (door) {
+    const [doorFrom, doorTo] = bay(3);
+    const along = (doorFrom + doorTo) / 2;
+    place(along, bottom + 1.2, .1, 1.5, 2.4, .1, material('#8c9396', {metalness: .3, roughness: .5}));
+    place(along, bottom + 2.45, .1, 1.7, .12, .14, frame);
+    // `walk`: calçada de concreto rente à face, da porta até `walk` metros da outra ponta (topo da escada do platô).
+    if (walk !== undefined) {
+      const [walkFrom, walkTo] = [along - 1, length - walk];
+      place((walkFrom + walkTo) / 2, bottom - .27, .9, walkTo - walkFrom, .6, 1.8, material('#b9b4a8'));
+    }
+    const {x, z} = atEdge(edge, startFirst ? along : length - along, .9);
+    entrance = {position: new THREE.Vector3(x, 0, z), outward: edge.outward};
+  }
+  details.flush();
+  return {edge, entrance};
+}
+
 // Lateral do Bloco C junto à Clínica (fotos de 2026-12-08): parede creme lisa entre duas pilastras marrons largas só
 // nas pontas, platibanda marrom alta no topo com uma fita contínua de vidro espelhado logo abaixo, uma coluna central de
 // janelas fechadas pequenas (uma por lance da escada) e, no térreo, uma porta sob uma marquise fina de concreto.
@@ -2287,12 +2355,16 @@ function addSiteWorks(scene, context, heightAt) {
       const rise = (high - low) / risers;
       const run = .32;
       // Com pouco desnível (gramado quase na altura do platô) a escada é um lance só, sem patamar.
-      const half = risers >= 8 ? Math.ceil(risers / 2) : risers;
+      // `single`: um lance só, sem patamar e sem corrimão no meio (escada do B1).
+      const half = risers >= 8 && !properties.single ? Math.ceil(risers / 2) : risers;
       const start = (step) => (step - 1) * run + (step > half ? landing - run : 0);
-      const length = start(risers);
-      for (let step = 1; step < risers; step++) {
+      // No lance único o primeiro degrau fica rente ao platô e o último um espelho acima do chão: cada piso fica acima
+      // do talude (que deve ter o comprimento da escada), sem a grama aparecer por cima dos degraus.
+      const flush = properties.single ? 1 : 0;
+      const length = start(risers + flush);
+      for (let step = 1; step < risers + flush; step++) {
         const [from, to] = [start(step), start(step + 1)];
-        const y = high - step * rise;
+        const y = high - (step - flush) * rise;
         const middle = top.clone().addScaledVector(direction, (from + to) / 2);
         parts.add(concrete, to - from, y - low + .5, width, middle.x, (y + low - .5) / 2, middle.z, yawOf(direction));
         // Muretas laterais escalonadas: seguram o talude dos dois lados, para a grama não entrar nos degraus.
@@ -2303,14 +2375,15 @@ function addSiteWorks(scene, context, heightAt) {
         }
       }
       const marks = half < risers ? [[0, high], [start(half), high - half * rise], [start(half + 1), high - half * rise], [length, low]]
-        : [[0, high], [length, low]];
+        : [[0, high], [length, low + flush * rise]];
       const profile = marks.map(([along, y]) => top.clone().addScaledVector(direction, along).setY(y));
       const heightAlong = (along) => {
         const i = Math.max(1, marks.findIndex(([mark]) => mark >= along - 1e-6));
         const [[a0, y0], [a1, y1]] = [marks[i - 1], marks[i]];
         return y0 + (y1 - y0) * Math.min(1, Math.max(0, (along - a0) / Math.max(.01, a1 - a0)));
       };
-      for (const offset of risers >= 8 ? [-width / 2 + .15, 0, width / 2 - .15] : []) {
+      const rails = properties.single ? [-width / 2 + .15, width / 2 - .15] : [-width / 2 + .15, 0, width / 2 - .15];
+      for (const offset of risers >= 8 ? rails : []) {
         const lateral = side.clone().multiplyScalar(offset);
         for (let i = 1; i < profile.length; i++) {
           for (const lift of [.45, .92]) {
@@ -2504,8 +2577,9 @@ export function createCampusModel({buildings, context, destinations}) {
     const signFront = properties.signFront;
     const outerStair = properties.outerStair;
     const columnFront = properties.columnFront;
+    const slitFront = properties.slitFront;
     const blankFacing = properties.blankFacade ?? frontEntrances?.facing ?? glassFront?.facing ?? stairFront?.facing
-      ?? signFront?.facing ?? outerStair?.facing ?? columnFront?.facing;
+      ?? signFront?.facing ?? outerStair?.facing ?? columnFront?.facing ?? slitFront?.facing;
     const blankEdge = blankFacing && outermostEdge(edges, blankFacing);
     const neighbours = volumes.filter((volume) => volume.id !== id);
     // Um ponto logo à frente da fachada que cai dentro de outro prédio, nessa altura, está encostado nele.
@@ -2544,7 +2618,9 @@ export function createCampusModel({buildings, context, destinations}) {
     if (signed) entrance = signed.entrance;
     const column = columnFront && addColumnFront(group, edges, columnFront, wallHeight);
     if (column) entrance = column.entrance;
-    const stairEdge = stair?.edge ?? signed?.edge ?? outer?.edge ?? column?.edge;
+    // A face leste da Biblioteca e do B1 segue a foto; a porta de serviço não vira a entrada do destino.
+    const slit = slitFront && addSlitFront(group, edges, slitFront, stacked ? base : 0, wallHeight);
+    const stairEdge = stair?.edge ?? signed?.edge ?? outer?.edge ?? column?.edge ?? slit?.edge;
     if (stair) entrance = stair.entrance;
     if (profile.letters && /^[A-Z]\d?$/.test(destination?.shortName ?? '') && !frontEntrances) {
       addBlockLetters(group, edges, destination.shortName, wallHeight, glassEdge ? {edge: glassEdge, alongs: [2.5, glassEdge.length - 2.5]}
