@@ -847,8 +847,8 @@ function addColumnFront(group, edges, {facing, end = 'east'}, height) {
 }
 
 // Face leste do B1 e da Biblioteca abaixo dele, do lado do B2 (foto de 2026-12-15): parede bege lisa entre pilastras
-// marrons finas, em 5 vãos contados a partir da ponta `from`. Os dois primeiros formam um volume um pouco saliente que
-// sobe acima do telhado; o terceiro, estreito, tem uma coluna de janelas baixas e largas, uma por andar; os dois
+// marrons finas, em 5 vãos contados a partir da ponta `from`. Os dois primeiros formam um volume um pouco saliente,
+// na altura da platibanda (sem passar do bloco, pedido de 2026-12-15); o terceiro, estreito, tem uma coluna de janelas baixas e largas, uma por andar; os dois
 // últimos são lisos, e no térreo do quarto (só no volume de baixo, `door`) fica uma porta de serviço cinza.
 const SLIT_BAYS = [.25, .25, .12, .2, .18];
 function addSlitFront(group, edges, {facing, from = 'south', door = false, top: raised = false}, bottom, height) {
@@ -871,12 +871,12 @@ function addSlitFront(group, edges, {facing, from = 'south', door = false, top: 
   const bay = (index) => [marks[index], marks[index + 1]];
 
   place(length / 2, bottom + wall / 2, .03, length, wall, .1, cream);
-  // Volume saliente dos dois primeiros vãos; no volume de cima ele passa 1,2 m da platibanda.
+  // Volume saliente dos dois primeiros vãos; no volume de cima ele vai até a platibanda.
   const [boxFrom, boxTo] = [marks[0], marks[2]];
-  const boxTop = raised ? height + 2.1 : height;
+  const boxTop = raised ? height + .9 : height;
   place((boxFrom + boxTo) / 2, (bottom + boxTop) / 2, .25, boxTo - boxFrom, boxTop - bottom, .5, cream);
   if (raised) {
-    place((boxFrom + boxTo) / 2, boxTop + .07, .25, boxTo - boxFrom + .1, .14, .56, accent);
+    place((boxFrom + boxTo) / 2, height + .95, .25, boxTo - boxFrom + .1, .14, .56, accent);
     // Resto da face: platibanda com arremate marrom.
     place((boxTo + length) / 2, height + .45, .03, length - boxTo, .9, .38, cream);
     place((boxTo + length) / 2, height + .95, .03, length - boxTo + .1, .14, .46, accent);
