@@ -119,7 +119,8 @@ async function init() {
     entryLabel.classList.toggle('confirmed', confirmed);
     entryLabel.innerHTML = icon('door');
     entryLabel.append(confirmed ? 'Entrada' : 'Acesso a confirmar');
-    entryLabel.hidden = !hasPoint;
+    // Sem balão de entrada no mapa: o acesso fica só no card lateral.
+    entryLabel.hidden = true;
     accessLegend.classList.toggle('confirmed', confirmed);
     accessLegendLabel.lastChild.textContent = confirmed ? ' Entrada confirmada' : ' Acesso a confirmar';
     const {heightMeters, heightStatus, geometryStatus, levels, baseMeters} = buildingById.get(id).properties;
@@ -257,7 +258,6 @@ async function init() {
     const markers = roofPins.map((pin) => pin.id === active?.id
       ? {...pin, priority: 3, popup: mapDetail}
       : {...pin, priority: pin.id === 'ginasio' ? 1 : 0});
-    if (active?.entry.coordinates) markers.push({element: entryLabel, coordinates: active.entry.coordinates, elevation: 0, priority: 2});
     if (locationFix && (mode === 'satellite' || locationFix.nearCampus)) {
       markers.push({element: locationDot, coordinates: locationFix.coordinates, elevation: 0, priority: 4, centered: true,
         area: {ring: locationFix.ring, element: locationArea}});

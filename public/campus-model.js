@@ -1641,15 +1641,15 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
   // {facing, end, bay}, no centro do vão de janela número `bay` (0 = o da ponta) contado a partir da ponta da face
   // voltada para `end`. A primeira é a entrada do mapa.
   // `style: "glass"` troca a marquise pela porta de vidro da entrada dos Blocos H e I (moldura grafite, faixa azul,
-  // bancos de concreto dos lados).
-  const entrances = doors ? doors.map(({facing, end, bay: index = 0, style}) => {
+  // bancos de concreto dos lados). `benches: false` tira os bancos (entradas laterais de H e I).
+  const entrances = doors ? doors.map(({facing, end, bay: index = 0, style, benches = true}) => {
     const edge = outermostEdge(edges, facing);
     if (!edge) return null;
-    if (!end) return {edge, along: edge.length / 2, style};
+    if (!end) return {edge, along: edge.length / 2, style, benches};
     const bay = edge.length / Math.max(1, Math.round(edge.length / BAND_BAY));
     const startFirst = edge.start.dot(facings[end]) > atEdge(edge, edge.length).dot(facings[end]);
     const fromEnd = bay * (index + .5);
-    return {edge, along: startFirst ? fromEnd : edge.length - fromEnd, style};
+    return {edge, along: startFirst ? fromEnd : edge.length - fromEnd, style, benches};
   }).filter(Boolean) : [accessEdge(edges, access)].filter(Boolean);
   const entrance = entrances[0];
   const doorOn = (edge) => entrances.find((candidate) => candidate.edge === edge);
@@ -1758,7 +1758,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
     }
   }
 
-  for (const {edge, along, style} of ground ? entrances : []) {
+  for (const {edge, along, style, benches} of ground ? entrances : []) {
     if (style === 'glass') {
       // Mesma porta da entrada do Bloco H (addSignFront), um pouco para fora por causa do embasamento.
       const doorFrame = material('#3a3f42');
@@ -1769,7 +1769,7 @@ function buildArchitecture(group, {points, edges, profile, height, base = 0, lev
       place(edge, along, (doorTop - .1) / 2, .38, 2, doorTop - .1, .06, doorGlass);
       place(edge, along, (doorTop - .1) / 2, .43, .07, doorTop - .1, .05, doorFrame);
       place(edge, along, 1.1, .43, 2, .12, .04, material('#2f4fc0'));
-      for (const side of [-1, 1]) {
+      for (const side of benches ? [-1, 1] : []) {
         const at = along + side * 3.2;
         place(edge, at, .42, 1.6, 1.9, .1, .5, concrete);
         for (const leg of [-.7, .7]) place(edge, at + leg, .19, 1.6, .18, .38, .42, concrete);
