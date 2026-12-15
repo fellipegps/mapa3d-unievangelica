@@ -77,7 +77,7 @@ export function createDetailedCampus({element, buildings, context, destinations,
   function facade(destination, lowView) {
     const model = models.get(destination.id);
     const center = campusPosition(destination.labelCoordinates, model.height * .38);
-    const direction = (model.entrance?.outward ?? overviewDirection).clone();
+    const direction = (model.entrance?.outward ?? model.signView?.outward ?? overviewDirection).clone();
     direction.y = 0;
     direction.normalize();
     const target = center.clone();
@@ -103,9 +103,11 @@ export function createDetailedCampus({element, buildings, context, destinations,
       }
       return {target: start.clone().setY(floor + 2.3), position: start.clone().addScaledVector(chosen.heading, Math.max(12, chosen.distance))};
     }
-    const distance = (lowView ? Math.max(size.x, size.z) * .88 : Math.max(size.x, size.z) * 1.24)
+    const signFirst = model.signView && !model.entrance;
+    const distance = (lowView ? Math.max(size.x, size.z) * .88 : Math.max(size.x, size.z) * (signFirst ? .85 : 1.24))
       * Math.max(1, .82 / camera.aspect);
-    direction.applyAxisAngle(north, lowView ? .23 : .43);
+    // De frente para o letreiro só com um leve giro, para ele ficar legível.
+    direction.applyAxisAngle(north, lowView ? .23 : signFirst ? .2 : .43);
     const position = target.clone().addScaledVector(direction, Math.max(lowView ? 28 : 46, distance));
     position.y = lowView ? 5.1 : Math.max(24, distance * .48);
     return {target, position};

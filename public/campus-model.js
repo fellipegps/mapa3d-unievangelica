@@ -2627,9 +2627,12 @@ export function createCampusModel({buildings, context, destinations}) {
         : stairEdge ? {edge: stairEdge, alongs: []} : undefined);
     }
     if (!destination) continue;
+    // `signView`: o enquadramento ao escolher o destino fica de frente para o letreiro (Praça de Alimentação).
+    let signView = null;
     if (properties.sign) {
       const signEdge = accessEdge(edges, approach)?.edge ?? edges[0];
       addBanner(group, signEdge, {title: properties.sign, top: height + 1.35});
+      signView = {outward: signEdge.outward.clone()};
     }
     // Um volume coberto por outro (a Biblioteca sob o B1) recebe o contorno rente ao próprio topo, por fora das paredes.
     const covered = properties.levels && height - (stacked ? base : 0) - properties.levels * FLOOR_HEIGHT < .3;
@@ -2647,7 +2650,7 @@ export function createCampusModel({buildings, context, destinations}) {
     pickMeshes.push(body);
     // Entradas no platô (Biblioteca, Bloco A) ficam na altura do chão de lá.
     if (entrance) entrance.position.y = heightAt(entrance.position);
-    models.set(id, {body, outline, entrance, height, access: access && access.clone().setY(heightAt(access))});
+    models.set(id, {body, outline, entrance, signView, height, access: access && access.clone().setY(heightAt(access))});
   }
   addTrees(scene, context, heightAt);
   addSiteWorks(scene, context, heightAt);
