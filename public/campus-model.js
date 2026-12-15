@@ -851,7 +851,7 @@ function addColumnFront(group, edges, {facing, end = 'east'}, height) {
 // na altura da platibanda (sem passar do bloco, pedido de 2026-12-15); o terceiro, estreito, tem uma coluna de janelas baixas e largas, uma por andar; os dois
 // últimos são lisos, e no térreo do quarto (só no volume de baixo, `door`) fica uma porta de serviço cinza.
 const SLIT_BAYS = [.25, .25, .12, .2, .18];
-function addSlitFront(group, edges, {facing, from = 'south', door = false, top: raised = false}, bottom, height) {
+function addSlitFront(group, edges, {facing, from = 'south', door = false, walk, top: raised = false}, bottom, height) {
   const edge = outermostEdge(edges, facing);
   if (!edge) return null;
   const {length} = edge;
@@ -902,6 +902,11 @@ function addSlitFront(group, edges, {facing, from = 'south', door = false, top: 
     const along = (doorFrom + doorTo) / 2;
     place(along, bottom + 1.2, .1, 1.5, 2.4, .1, material('#8c9396', {metalness: .3, roughness: .5}));
     place(along, bottom + 2.45, .1, 1.7, .12, .14, frame);
+    // `walk`: calçada de concreto rente à face, da porta até `walk` metros da outra ponta (topo da escada do platô).
+    if (walk !== undefined) {
+      const [walkFrom, walkTo] = [along - 1, length - walk];
+      place((walkFrom + walkTo) / 2, bottom - .27, .9, walkTo - walkFrom, .6, 1.8, material('#b9b4a8'));
+    }
     const {x, z} = atEdge(edge, startFirst ? along : length - along, .9);
     entrance = {position: new THREE.Vector3(x, 0, z), outward: edge.outward};
   }
@@ -2350,7 +2355,8 @@ function addSiteWorks(scene, context, heightAt) {
       const rise = (high - low) / risers;
       const run = .32;
       // Com pouco desnível (gramado quase na altura do platô) a escada é um lance só, sem patamar.
-      const half = risers >= 8 ? Math.ceil(risers / 2) : risers;
+      // `single`: um lance só, sem patamar e sem corrimão no meio (escada do B1).
+      const half = risers >= 8 && !properties.single ? Math.ceil(risers / 2) : risers;
       const start = (step) => (step - 1) * run + (step > half ? landing - run : 0);
       const length = start(risers);
       for (let step = 1; step < risers; step++) {
@@ -2373,7 +2379,8 @@ function addSiteWorks(scene, context, heightAt) {
         const [[a0, y0], [a1, y1]] = [marks[i - 1], marks[i]];
         return y0 + (y1 - y0) * Math.min(1, Math.max(0, (along - a0) / Math.max(.01, a1 - a0)));
       };
-      for (const offset of risers >= 8 ? [-width / 2 + .15, 0, width / 2 - .15] : []) {
+      const rails = properties.single ? [-width / 2 + .15, width / 2 - .15] : [-width / 2 + .15, 0, width / 2 - .15];
+      for (const offset of risers >= 8 ? rails : []) {
         const lateral = side.clone().multiplyScalar(offset);
         for (let i = 1; i < profile.length; i++) {
           for (const lift of [.45, .92]) {
